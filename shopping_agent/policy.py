@@ -25,7 +25,7 @@ class ValueOfInformationPolicy:
     ATTRIBUTES = (
         "feature", "material", "color", "use_case", "style", "budget", "size", "brand",
     )
-    ANSWERABILITY_PRIOR = {
+    LEGACY_ANSWERABILITY_PRIOR = {
         "feature": 1.25,
         "material": 1.05,
         "color": 0.95,
@@ -34,6 +34,11 @@ class ValueOfInformationPolicy:
         "budget": 0.72,
         "size": 0.62,
         "brand": 0.50,
+    }
+    STRUCTURED_ANSWERABILITY_PRIOR = {
+        **LEGACY_ANSWERABILITY_PRIOR,
+        "feature": 0.85,
+        "material": 1.30,
     }
 
     def __init__(self, retriever: HybridRetriever) -> None:
@@ -46,11 +51,17 @@ class ValueOfInformationPolicy:
         no_preference: list[str],
         turn: int,
         intent: str,
+        prior_profile: str = "legacy",
     ) -> tuple[str | None, dict[str, float]]:
         if turn >= 10:
             return None, {}
         blocked = set(asked_attributes) | set(no_preference)
         remaining_turns = max(1, 10 - turn)
+        priors = (
+            self.STRUCTURED_ANSWERABILITY_PRIOR
+            if prior_profile == "structured"
+            else self.LEGACY_ANSWERABILITY_PRIOR
+        )
         utilities: dict[str, float] = {}
         for attribute in self.ATTRIBUTES:
             if attribute in blocked:
@@ -62,7 +73,7 @@ class ValueOfInformationPolicy:
                 entropy = self._normalized_entropy(distribution)
             urgency = 1.0 + 0.18 * (1.0 - remaining_turns / 9.0)
             browsing_bonus = 1.12 if intent == "browsing" and attribute in {"feature", "use_case"} else 1.0
-            utilities[attribute] = entropy * self.ANSWERABILITY_PRIOR[attribute] * urgency * browsing_bonus
+            utilities[attribute] = entropy * priors[attribute] * urgency * browsing_bonus
         if not utilities:
             return "other", {}
         selected = max(utilities, key=lambda name: (utilities[name], -self.ATTRIBUTES.index(name)))

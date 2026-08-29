@@ -8,6 +8,7 @@ from pathlib import Path
 
 from shopping_agent.harness import ShoppingAgentHarness
 from shopping_agent.intent import IntentAnalyzer
+from shopping_agent.policy import ValueOfInformationPolicy
 from shopping_agent.retrieval import HybridRetriever
 
 
@@ -115,6 +116,63 @@ class RetrievalConstraintTest(unittest.TestCase):
         self.assertGreater(
             HybridRetriever._constraint_score(matching, constraints),
             HybridRetriever._constraint_score(missing, constraints),
+        )
+
+
+class QuestionRoutingTest(unittest.TestCase):
+    class StubRetriever:
+        def facet_distribution(self, candidate_ids, attribute):
+            if attribute == "material":
+                return {"cotton": 50, "leather": 50}
+            return {"unknown": len(candidate_ids)}
+
+    def test_structured_profile_changes_high_entropy_question(self) -> None:
+        policy = ValueOfInformationPolicy(self.StubRetriever())
+        arguments = {
+            "candidate_ids": [str(index) for index in range(100)],
+            "asked_attributes": [],
+            "no_preference": [],
+            "turn": 1,
+            "intent": "browsing",
+        }
+
+        legacy, _ = policy.choose(**arguments, prior_profile="legacy")
+        structured, _ = policy.choose(**arguments, prior_profile="structured")
+
+        self.assertEqual(legacy, "feature")
+        self.assertEqual(structured, "material")
+
+    def test_ambiguous_or_overridden_session_uses_legacy_profile(self) -> None:
+        ambiguous = {
+            "history": [{
+                "role": "user",
+                "content": "I'm looking for shirts. Button closure",
+            }],
+            "intent_history": [{"intent": "browsing"}],
+        }
+        explicit = {
+            "history": [{
+                "role": "user",
+                "content": "I'm looking for shirts, but I'm still exploring.",
+            }],
+            "intent_history": [{"intent": "browsing"}],
+        }
+        overridden = {
+            **explicit,
+            "intent_history": [
+                {"intent": "browsing"},
+                {"intent": "intent_override"},
+            ],
+        }
+
+        self.assertEqual(
+            ShoppingAgentHarness._question_prior_profile(ambiguous), "legacy"
+        )
+        self.assertEqual(
+            ShoppingAgentHarness._question_prior_profile(explicit), "structured"
+        )
+        self.assertEqual(
+            ShoppingAgentHarness._question_prior_profile(overridden), "legacy"
         )
 
 

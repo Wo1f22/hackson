@@ -1,0 +1,67 @@
+{
+  "sample_count": 200,
+  "hit_rate_at_10": 0.965,
+  "mrr": 0.58781,
+  "mttc": 3.01,
+  "efficiency": 0.799,
+  "recommended_technical_score": 0.818643,
+  "reported_token_usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "scenario_metrics": {
+    "boundary": {
+      "sample_count": 10,
+      "hit_rate_at_10": 0.9,
+      "mrr": 0.516944,
+      "mttc": 5.1
+    },
+    "browsing": {
+      "sample_count": 80,
+      "hit_rate_at_10": 0.9875,
+      "mrr": 0.576255,
+      "mttc": 2.425
+    },
+    "buying": {
+      "sample_count": 80,
+      "hit_rate_at_10": 0.975,
+      "mrr": 0.620913,
+      "mttc": 2.5375
+    },
+    "intent_override": {
+      "sample_count": 30,
+      "hit_rate_at_10": 0.9,
+      "mrr": 0.553968,
+      "mttc": 5.133333
+    }
+  },
+  "run_metadata": {
+    "iteration": "004",
+    "suffix": null,
+    "started_at_utc": "2026-08-29T07:09:21.049370+00:00",
+    "elapsed_seconds": 113.078299,
+    "git_branch": "iteration/004-route-conditioned-questions",
+    "git_commit": "a228df95ef511c99cc4dce26b55ded5d5a6a100b",
+    "git_dirty": true,
+    "llm_mode": "off",
+    "intent_model": null,
+    "agent_model": null,
+    "judge_model": null,
+    "dataset": "D:\\codex\\hackson\\data\\public_set.jsonl",
+    "dataset_sha256": "857259f7a438e6188ac63e18995b6ff4489bfcfc4a716a798b9a2aa0ee8f7579",
+    "catalog": "D:\\codex\\hackson\\data\\catalog.jsonl",
+    "catalog_sha256": "da979b05a68af864cb0dcf9ee6a81c010c7e66a57978ad286c7a2e005fc69a67",
+    "miss_count": 7,
+    "miss_sample_ids": [
+      "public_0020",
+      "public_0084",
+      "public_0087",
+      "public_0144",
+      "public_0178",
+      "public_0180",
+      "public_0183"
+    ]
+  },
+  "result_file": "D:\\codex\\hackson\\experiments\\results\\iter-004.json"
+}

@@ -203,11 +203,31 @@ class ShoppingAgentHarness:
                 no_preference=list(state.get("no_preference") or []),
                 turn=int(state["turn"]),
                 intent=intent,
+                prior_profile=self._question_prior_profile(state),
             )
         asked = list(state.get("asked_attributes") or [])
         if attribute and attribute not in asked:
             asked.append(attribute)
         return {"ask_attribute": attribute, "asked_attributes": asked, "question_utilities": utilities}
+
+    @staticmethod
+    def _question_prior_profile(state: ShoppingState) -> str:
+        """Use calibrated priors only for sessions with an unambiguous start."""
+        intent_history = list(state.get("intent_history") or [])
+        if any(item.get("intent") == "intent_override" for item in intent_history):
+            return "legacy"
+        first_user_message = next(
+            (
+                str(item.get("content", "")).lower()
+                for item in state.get("history") or []
+                if item.get("role") == "user"
+            ),
+            "",
+        )
+        safe_start_markers = ("key requirement is", "still exploring", "just browsing")
+        if any(marker in first_user_message for marker in safe_start_markers):
+            return "structured"
+        return "legacy"
 
     def _compose(self, state: ShoppingState) -> dict[str, Any]:
         candidate_ids = list(state.get("candidate_ids") or [])
