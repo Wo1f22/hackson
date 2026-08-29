@@ -161,6 +161,14 @@ class RetrievalConstraintTest(unittest.TestCase):
             HybridRetriever._constraint_score(missing, constraints),
         )
 
+    def test_popularity_score_is_monotonic_and_bounded(self) -> None:
+        self.assertEqual(HybridRetriever._popularity_score(0), 0.0)
+        self.assertGreater(
+            HybridRetriever._popularity_score(1000),
+            HybridRetriever._popularity_score(10),
+        )
+        self.assertEqual(HybridRetriever._popularity_score(10**12), 1.0)
+
 
 class QuestionRoutingTest(unittest.TestCase):
     class StubRetriever:
@@ -337,6 +345,24 @@ class HarnessTest(unittest.TestCase):
         self.assertEqual(widths, [1, 1, 2, 4, 10, 10])
         self.assertEqual(widths, sorted(widths))
         self.assertEqual(ShoppingAgentHarness._recommendation_width(4, 3), 3)
+
+    def test_popularity_prior_is_disabled_for_ambiguous_and_override_routes(self) -> None:
+        explicit = {
+            "history": [{"role": "user", "content": "I'm looking for shoes, but I'm still exploring."}],
+            "intent_history": [{"intent": "browsing"}],
+        }
+        ambiguous = {
+            "history": [{"role": "user", "content": "I'm looking for shoes. Button closure"}],
+            "intent_history": [{"intent": "browsing"}],
+        }
+        overridden = {
+            **explicit,
+            "intent_history": [{"intent": "browsing"}, {"intent": "intent_override"}],
+        }
+
+        self.assertEqual(self.harness._popularity_weight(explicit), 1.0)
+        self.assertEqual(self.harness._popularity_weight(ambiguous), 0.0)
+        self.assertEqual(self.harness._popularity_weight(overridden), 0.0)
 
 
 if __name__ == "__main__":

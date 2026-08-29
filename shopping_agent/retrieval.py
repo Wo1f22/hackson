@@ -129,6 +129,7 @@ class HybridRetriever:
         user_profile: dict[str, Any],
         route: str,
         limit: int = 200,
+        popularity_weight: float = 0.0,
     ) -> tuple[list[str], dict[str, float]]:
         positive = [
             item for item in active_constraints
@@ -170,12 +171,21 @@ class HybridRetriever:
             score += self._constraint_score(product, active_constraints)
             score += self._lexical_score(product, message, category_values, constraint_values)
             score += min(float(product["average_rating"]) / 5.0, 1.0) * 0.015
-            score += min(math.log1p(float(product["rating_number"])) / 12.0, 1.0) * 0.01
+            popularity = self._popularity_score(product["rating_number"])
+            score += popularity * (0.01 + max(0.0, popularity_weight))
             reranked.append((score, parent_asin))
         reranked.sort(key=lambda item: (-item[0], item[1]))
         ids = [parent_asin for _, parent_asin in reranked[:limit]]
         scores = {parent_asin: score for score, parent_asin in reranked[:limit]}
         return ids, scores
+
+    @staticmethod
+    def _popularity_score(rating_number: object) -> float:
+        try:
+            value = max(0.0, float(rating_number))
+        except (TypeError, ValueError):
+            value = 0.0
+        return min(math.log1p(value) / 12.0, 1.0)
 
     def _fts(self, text: str, limit: int, operator: str = "OR") -> list[str]:
         query_terms = terms(text, 18 if operator == "AND" else 60)
