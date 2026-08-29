@@ -83,6 +83,49 @@ class IntentAnalyzerTest(unittest.TestCase):
         self.assertFalse(any(item.attribute == "brand" for item in decision.constraints))
         self.assertEqual(usage["prompt_tokens"], 0)
 
+    def test_brand_requires_explicit_evidence_or_bare_value(self) -> None:
+        analyzer = IntentAnalyzer(["Nike", "Key", "Hand", "Style", "Other"])
+
+        explicit, _ = analyzer.analyze(
+            message="I prefer Nike for running shoes.",
+            turn=1,
+            active_constraints=[],
+            history=[],
+            user_profile={},
+        )
+        bare, _ = analyzer.analyze(
+            message="Nike",
+            turn=1,
+            active_constraints=[],
+            history=[],
+            user_profile={},
+        )
+        template, _ = analyzer.analyze(
+            message="I'm looking for shirts. A key requirement is: cotton.",
+            turn=1,
+            active_constraints=[],
+            history=[],
+            user_profile={},
+        )
+        boundary, _ = analyzer.analyze(
+            message="I don't have an additional preference for style.",
+            turn=2,
+            active_constraints=[],
+            history=[],
+            user_profile={},
+        )
+
+        self.assertTrue(any(
+            item.attribute == "brand" and item.value == "nike"
+            for item in explicit.constraints
+        ))
+        self.assertTrue(any(
+            item.attribute == "brand" and item.value == "nike"
+            for item in bare.constraints
+        ))
+        self.assertFalse(any(item.attribute == "brand" for item in template.constraints))
+        self.assertFalse(any(item.attribute == "brand" for item in boundary.constraints))
+
 
 class RetrievalConstraintTest(unittest.TestCase):
     def test_exact_multiword_constraint_outranks_partial_token_collision(self) -> None:

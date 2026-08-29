@@ -195,7 +195,11 @@ class IntentAnalyzer:
             item.value.lower() for item in constraints
         } | set(MATERIALS) | set(COLORS)
         for phrase in sorted(candidate_phrases, key=len, reverse=True):
-            if phrase in self.known_brands and phrase not in blocked_brand_values:
+            if (
+                phrase in self.known_brands
+                and phrase not in blocked_brand_values
+                and self._has_brand_evidence(lowered, phrase)
+            ):
                 polarity = "dislike" if _contains_negation(lowered, phrase) else "prefer"
                 self._append_constraint(
                     constraints, seen, "brand", phrase, polarity, 0.88, phrase,
@@ -241,6 +245,21 @@ class IntentAnalyzer:
             rewritten_query=" ".join(part for part in query_parts if part),
             rationale=f"rule-first decision on turn {turn}",
         )
+
+    @staticmethod
+    def _has_brand_evidence(message: str, phrase: str) -> bool:
+        compact = _clean(message).lower()
+        if compact == phrase:
+            return True
+        if ":" in message and _clean(message.rsplit(":", 1)[-1]).lower() == phrase:
+            return True
+        escaped = re.escape(phrase)
+        patterns = (
+            rf"\bbrand(?:\s+(?:is|of))?\s*:?\s+(?:the\s+)?{escaped}(?=$|\W)",
+            rf"\b(?:made\s+by|from|prefer|like)\s+(?:the\s+)?{escaped}(?=$|\W)",
+            rf"(?<!\w){escaped}\s+brand\b",
+        )
+        return any(re.search(pattern, message) for pattern in patterns)
 
     @staticmethod
     def _append_constraint(
