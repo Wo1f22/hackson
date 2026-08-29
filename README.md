@@ -14,6 +14,9 @@ This workspace now contains a scoring-aligned LangGraph 1.2 harness with:
 
 See [the architecture and evaluation report](docs/agent_harness_architecture.md).
 
+For a step-by-step handoff to another Windows computer, see the
+[Chinese recipient run guide](docs/recipient_windows_run_guide.md).
+
 Quick start on Windows:
 
 ```powershell
