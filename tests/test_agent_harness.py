@@ -339,12 +339,12 @@ class HarnessTest(unittest.TestCase):
     def test_progressive_shortlist_expands_and_respects_top_k(self) -> None:
         widths = [
             ShoppingAgentHarness._recommendation_width(turn, 10)
-            for turn in range(1, 7)
+            for turn in range(1, 8)
         ]
 
-        self.assertEqual(widths, [1, 1, 2, 4, 10, 10])
+        self.assertEqual(widths, [1, 1, 1, 2, 4, 10, 10])
         self.assertEqual(widths, sorted(widths))
-        self.assertEqual(ShoppingAgentHarness._recommendation_width(4, 3), 3)
+        self.assertEqual(ShoppingAgentHarness._recommendation_width(5, 3), 3)
 
     def test_popularity_prior_is_disabled_for_ambiguous_and_override_routes(self) -> None:
         explicit = {

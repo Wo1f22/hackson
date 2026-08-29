@@ -268,7 +268,7 @@ class ShoppingAgentHarness:
     @staticmethod
     def _recommendation_width(turn: int, top_k: int) -> int:
         """Expand the shortlist as evidence accumulates, then restore full recall."""
-        staged_width = {1: 1, 2: 1, 3: 2, 4: 4}.get(turn, top_k)
+        staged_width = {1: 1, 2: 1, 3: 1, 4: 2, 5: 4}.get(turn, top_k)
         return max(1, min(top_k, staged_width))
 
     def reset(self, session_id: str, user_profile: dict[str, Any]) -> None:
