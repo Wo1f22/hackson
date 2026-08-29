@@ -1,0 +1,142 @@
+{
+  "accepted": true,
+  "target_reached": false,
+  "allow_equal": false,
+  "primary_delta": 0.004129000000000049,
+  "failures": [],
+  "acceptance_checks": [
+    {
+      "metric": "hit_rate_at_10",
+      "direction": "minimum",
+      "threshold": 0.93,
+      "actual": 0.985,
+      "passed": true
+    },
+    {
+      "metric": "mrr",
+      "direction": "minimum",
+      "threshold": 0.53,
+      "actual": 0.590298,
+      "passed": true
+    },
+    {
+      "metric": "recommended_technical_score",
+      "direction": "minimum",
+      "threshold": 0.78,
+      "actual": 0.831489,
+      "passed": true
+    },
+    {
+      "metric": "scenario_metrics.intent_override.hit_rate_at_10",
+      "direction": "minimum",
+      "threshold": 0.75,
+      "actual": 0.966667,
+      "passed": true
+    },
+    {
+      "metric": "mttc",
+      "direction": "maximum",
+      "threshold": 3.6,
+      "actual": 2.905,
+      "passed": true
+    }
+  ],
+  "comparison_checks": [
+    {
+      "metric": "hit_rate_at_10",
+      "direction": "higher_is_better",
+      "baseline": 0.98,
+      "actual": 0.985,
+      "delta": 0.0050000000000000044,
+      "allowed_regression": 0.005,
+      "passed": true
+    },
+    {
+      "metric": "mrr",
+      "direction": "higher_is_better",
+      "baseline": 0.586534,
+      "actual": 0.590298,
+      "delta": 0.0037639999999999896,
+      "allowed_regression": 0.003,
+      "passed": true
+    },
+    {
+      "metric": "recommended_technical_score",
+      "direction": "higher_is_better",
+      "baseline": 0.82736,
+      "actual": 0.831489,
+      "delta": 0.004129000000000049,
+      "allowed_regression": 0.002,
+      "passed": true
+    },
+    {
+      "metric": "scenario_metrics.intent_override.hit_rate_at_10",
+      "direction": "higher_is_better",
+      "baseline": 0.933333,
+      "actual": 0.966667,
+      "delta": 0.033334000000000086,
+      "allowed_regression": 0.02,
+      "passed": true
+    },
+    {
+      "metric": "mttc",
+      "direction": "lower_is_better",
+      "baseline": 2.93,
+      "actual": 2.905,
+      "delta": -0.025000000000000355,
+      "allowed_regression": 0.1,
+      "passed": true
+    },
+    {
+      "metric": "recommended_technical_score",
+      "direction": "primary_improvement",
+      "delta": 0.004129000000000049,
+      "minimum_improvement": 0.0001,
+      "allow_equal": false,
+      "passed": true
+    }
+  ],
+  "target_checks": [
+    {
+      "metric": "hit_rate_at_10",
+      "direction": "minimum",
+      "threshold": 0.97,
+      "actual": 0.985,
+      "passed": true
+    },
+    {
+      "metric": "mrr",
+      "direction": "minimum",
+      "threshold": 0.62,
+      "actual": 0.590298,
+      "passed": false
+    },
+    {
+      "metric": "recommended_technical_score",
+      "direction": "minimum",
+      "threshold": 0.84,
+      "actual": 0.831489,
+      "passed": false
+    },
+    {
+      "metric": "scenario_metrics.intent_override.hit_rate_at_10",
+      "direction": "minimum",
+      "threshold": 0.9,
+      "actual": 0.966667,
+      "passed": true
+    },
+    {
+      "metric": "mttc",
+      "direction": "maximum",
+      "threshold": 3.0,
+      "actual": 2.905,
+      "passed": true
+    }
+  ],
+  "target_gaps": [
+    "mrr=0.590298 is below 0.620000",
+    "recommended_technical_score=0.831489 is below 0.840000"
+  ],
+  "result_file": "D:\\codex\\hackson\\experiments\\results\\iter-010.json",
+  "baseline_file": "D:\\codex\\hackson\\experiments\\results\\iter-005.json"
+}

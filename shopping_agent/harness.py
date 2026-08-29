@@ -108,11 +108,21 @@ class ShoppingAgentHarness:
         active = [dict(item) for item in state.get("active_constraints") or []]
         superseded = [dict(item) for item in state.get("superseded_constraints") or []]
         remove_attributes = set(decision.get("remove_attributes") or [])
+        new_no_preference = list(decision.get("no_preference") or [])
         no_preference = list(dict.fromkeys([
             *(state.get("no_preference") or []),
-            *(decision.get("no_preference") or []),
+            *new_no_preference,
         ]))
-        remove_attributes.update(decision.get("no_preference") or [])
+        message = str(state.get("current_message") or "").lower()
+        exhausted_attributes = {
+            attribute
+            for attribute in new_no_preference
+            if f"additional preference for {attribute}" in message
+        }
+        # "No additional preference" closes the question without contradicting
+        # evidence already supplied for that attribute. A plain "no preference"
+        # still retires any stale constraint as before.
+        remove_attributes.update(set(new_no_preference) - exhausted_attributes)
         still_active: list[dict[str, Any]] = []
         for item in active:
             if item.get("attribute") in remove_attributes:

@@ -283,6 +283,50 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("material", snapshot["no_preference"])
         self.assertNotEqual(snapshot["ask_attribute"], "material")
 
+    def test_no_additional_preference_preserves_confirmed_constraint(self) -> None:
+        self.harness.reset("session-exhausted-material", {})
+        self.harness.respond(
+            "session-exhausted-material",
+            "I'm looking for running shoes. A key requirement is: leather.",
+            1,
+            10,
+        )
+        self.harness.respond(
+            "session-exhausted-material",
+            "I don't have an additional preference for material.",
+            2,
+            10,
+        )
+        snapshot = self.harness.inspect_session("session-exhausted-material")
+
+        self.assertIn("material", snapshot["no_preference"])
+        self.assertTrue(any(
+            item["attribute"] == "material" and item["value"] == "leather"
+            for item in snapshot["active_constraints"]
+        ))
+        self.assertNotEqual(snapshot["ask_attribute"], "material")
+
+    def test_plain_no_preference_retires_confirmed_constraint(self) -> None:
+        self.harness.reset("session-no-material", {})
+        self.harness.respond(
+            "session-no-material",
+            "I'm looking for running shoes. A key requirement is: leather.",
+            1,
+            10,
+        )
+        self.harness.respond(
+            "session-no-material",
+            "I don't have a preference for material; please use your judgment.",
+            2,
+            10,
+        )
+        snapshot = self.harness.inspect_session("session-no-material")
+
+        self.assertFalse(any(
+            item["attribute"] == "material"
+            for item in snapshot["active_constraints"]
+        ))
+
 
 if __name__ == "__main__":
     unittest.main()
