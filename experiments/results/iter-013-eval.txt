@@ -1,0 +1,63 @@
+{
+  "sample_count": 200,
+  "hit_rate_at_10": 0.985,
+  "mrr": 0.798248,
+  "mttc": 3.63,
+  "efficiency": 0.737,
+  "recommended_technical_score": 0.879374,
+  "reported_token_usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "scenario_metrics": {
+    "boundary": {
+      "sample_count": 10,
+      "hit_rate_at_10": 1.0,
+      "mrr": 0.793333,
+      "mttc": 6.1
+    },
+    "browsing": {
+      "sample_count": 80,
+      "hit_rate_at_10": 0.9875,
+      "mrr": 0.796925,
+      "mttc": 3.25
+    },
+    "buying": {
+      "sample_count": 80,
+      "hit_rate_at_10": 0.9875,
+      "mrr": 0.853681,
+      "mttc": 3.1875
+    },
+    "intent_override": {
+      "sample_count": 30,
+      "hit_rate_at_10": 0.966667,
+      "mrr": 0.655595,
+      "mttc": 5.0
+    }
+  },
+  "run_metadata": {
+    "iteration": "013",
+    "suffix": null,
+    "started_at_utc": "2026-08-29T09:59:58.507726+00:00",
+    "elapsed_seconds": 138.256645,
+    "git_branch": "iteration/013-progressive-shortlist",
+    "git_commit": "e97ea0668ff215fb513342a2582ac2c628d7b12a",
+    "git_dirty": true,
+    "llm_mode": "off",
+    "intent_model": null,
+    "agent_model": null,
+    "judge_model": null,
+    "dataset": "D:\\codex\\hackson\\data\\public_set.jsonl",
+    "dataset_sha256": "857259f7a438e6188ac63e18995b6ff4489bfcfc4a716a798b9a2aa0ee8f7579",
+    "catalog": "D:\\codex\\hackson\\data\\catalog.jsonl",
+    "catalog_sha256": "da979b05a68af864cb0dcf9ee6a81c010c7e66a57978ad286c7a2e005fc69a67",
+    "miss_count": 3,
+    "miss_sample_ids": [
+      "public_0020",
+      "public_0087",
+      "public_0144"
+    ]
+  },
+  "result_file": "D:\\codex\\hackson\\experiments\\results\\iter-013.json"
+}
