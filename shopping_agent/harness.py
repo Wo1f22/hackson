@@ -192,7 +192,12 @@ class ShoppingAgentHarness:
         return {"candidate_ids": candidate_ids, "candidate_scores": scores}
 
     def _popularity_weight(self, state: ShoppingState) -> float:
-        """Use purchase-frequency evidence only on unambiguous non-override routes."""
+        """Keep ambiguous pre-override routes neutral; calibrate after intent is explicit."""
+        if any(
+            item.get("intent") == "intent_override"
+            for item in state.get("intent_history") or []
+        ):
+            return 8.0
         return 4.0 if self._question_prior_profile(state) == "structured" else 0.0
 
     def _plan_question(self, state: ShoppingState) -> dict[str, Any]:

@@ -362,7 +362,7 @@ class HarnessTest(unittest.TestCase):
 
         self.assertEqual(self.harness._popularity_weight(explicit), 4.0)
         self.assertEqual(self.harness._popularity_weight(ambiguous), 0.0)
-        self.assertEqual(self.harness._popularity_weight(overridden), 0.0)
+        self.assertEqual(self.harness._popularity_weight(overridden), 8.0)
 
 
 if __name__ == "__main__":
