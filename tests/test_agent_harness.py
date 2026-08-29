@@ -8,6 +8,7 @@ from pathlib import Path
 
 from shopping_agent.harness import ShoppingAgentHarness
 from shopping_agent.intent import IntentAnalyzer
+from shopping_agent.policy import ValueOfInformationPolicy
 from shopping_agent.retrieval import HybridRetriever
 
 
@@ -116,6 +117,47 @@ class RetrievalConstraintTest(unittest.TestCase):
             HybridRetriever._constraint_score(matching, constraints),
             HybridRetriever._constraint_score(missing, constraints),
         )
+
+
+class QuestionPolicyTest(unittest.TestCase):
+    class StubRetriever:
+        def __init__(self, material_distribution: dict[str, int]) -> None:
+            self.material_distribution = material_distribution
+
+        def facet_distribution(self, candidate_ids, attribute):
+            if attribute == "material":
+                return self.material_distribution
+            return {"unknown": len(candidate_ids)}
+
+    def test_prefers_structured_material_when_candidate_entropy_is_high(self) -> None:
+        policy = ValueOfInformationPolicy(
+            self.StubRetriever({"cotton": 50, "leather": 50})
+        )
+
+        selected, _ = policy.choose(
+            candidate_ids=[str(index) for index in range(100)],
+            asked_attributes=[],
+            no_preference=[],
+            turn=1,
+            intent="browsing",
+        )
+
+        self.assertEqual(selected, "material")
+
+    def test_keeps_feature_when_material_has_low_information_gain(self) -> None:
+        policy = ValueOfInformationPolicy(
+            self.StubRetriever({"cotton": 100})
+        )
+
+        selected, _ = policy.choose(
+            candidate_ids=[str(index) for index in range(100)],
+            asked_attributes=[],
+            no_preference=[],
+            turn=1,
+            intent="browsing",
+        )
+
+        self.assertEqual(selected, "feature")
 
 
 class HarnessTest(unittest.TestCase):

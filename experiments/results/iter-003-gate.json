@@ -1,0 +1,152 @@
+{
+  "accepted": false,
+  "target_reached": false,
+  "allow_equal": false,
+  "primary_delta": -0.014464000000000032,
+  "failures": [
+    "scenario_metrics.intent_override.hit_rate_at_10=0.733333 is below 0.750000",
+    "hit_rate_at_10 regressed by 0.025000; allowed drop is 0.005000",
+    "recommended_technical_score regressed by 0.014464; allowed drop is 0.002000",
+    "scenario_metrics.intent_override.hit_rate_at_10 regressed by 0.166667; allowed drop is 0.020000",
+    "mttc increased by 0.115000; allowed increase is 0.100000",
+    "recommended_technical_score improved by -0.014464; required improvement is 0.000100"
+  ],
+  "acceptance_checks": [
+    {
+      "metric": "hit_rate_at_10",
+      "direction": "minimum",
+      "threshold": 0.93,
+      "actual": 0.94,
+      "passed": true
+    },
+    {
+      "metric": "mrr",
+      "direction": "minimum",
+      "threshold": 0.53,
+      "actual": 0.579679,
+      "passed": true
+    },
+    {
+      "metric": "recommended_technical_score",
+      "direction": "minimum",
+      "threshold": 0.78,
+      "actual": 0.800804,
+      "passed": true
+    },
+    {
+      "metric": "scenario_metrics.intent_override.hit_rate_at_10",
+      "direction": "minimum",
+      "threshold": 0.75,
+      "actual": 0.733333,
+      "passed": false
+    },
+    {
+      "metric": "mttc",
+      "direction": "maximum",
+      "threshold": 3.6,
+      "actual": 3.155,
+      "passed": true
+    }
+  ],
+  "comparison_checks": [
+    {
+      "metric": "hit_rate_at_10",
+      "direction": "higher_is_better",
+      "baseline": 0.965,
+      "actual": 0.94,
+      "delta": -0.025000000000000022,
+      "allowed_regression": 0.005,
+      "passed": false
+    },
+    {
+      "metric": "mrr",
+      "direction": "higher_is_better",
+      "baseline": 0.57856,
+      "actual": 0.579679,
+      "delta": 0.0011190000000000921,
+      "allowed_regression": 0.003,
+      "passed": true
+    },
+    {
+      "metric": "recommended_technical_score",
+      "direction": "higher_is_better",
+      "baseline": 0.815268,
+      "actual": 0.800804,
+      "delta": -0.014464000000000032,
+      "allowed_regression": 0.002,
+      "passed": false
+    },
+    {
+      "metric": "scenario_metrics.intent_override.hit_rate_at_10",
+      "direction": "higher_is_better",
+      "baseline": 0.9,
+      "actual": 0.733333,
+      "delta": -0.166667,
+      "allowed_regression": 0.02,
+      "passed": false
+    },
+    {
+      "metric": "mttc",
+      "direction": "lower_is_better",
+      "baseline": 3.04,
+      "actual": 3.155,
+      "delta": 0.11499999999999977,
+      "allowed_regression": 0.1,
+      "passed": false
+    },
+    {
+      "metric": "recommended_technical_score",
+      "direction": "primary_improvement",
+      "delta": -0.014464000000000032,
+      "minimum_improvement": 0.0001,
+      "allow_equal": false,
+      "passed": false
+    }
+  ],
+  "target_checks": [
+    {
+      "metric": "hit_rate_at_10",
+      "direction": "minimum",
+      "threshold": 0.97,
+      "actual": 0.94,
+      "passed": false
+    },
+    {
+      "metric": "mrr",
+      "direction": "minimum",
+      "threshold": 0.62,
+      "actual": 0.579679,
+      "passed": false
+    },
+    {
+      "metric": "recommended_technical_score",
+      "direction": "minimum",
+      "threshold": 0.84,
+      "actual": 0.800804,
+      "passed": false
+    },
+    {
+      "metric": "scenario_metrics.intent_override.hit_rate_at_10",
+      "direction": "minimum",
+      "threshold": 0.9,
+      "actual": 0.733333,
+      "passed": false
+    },
+    {
+      "metric": "mttc",
+      "direction": "maximum",
+      "threshold": 3.0,
+      "actual": 3.155,
+      "passed": false
+    }
+  ],
+  "target_gaps": [
+    "hit_rate_at_10=0.940000 is below 0.970000",
+    "mrr=0.579679 is below 0.620000",
+    "recommended_technical_score=0.800804 is below 0.840000",
+    "scenario_metrics.intent_override.hit_rate_at_10=0.733333 is below 0.900000",
+    "mttc=3.155000 is above 3.000000"
+  ],
+  "result_file": "D:\\codex\\hackson\\experiments\\results\\iter-003.json",
+  "baseline_file": "D:\\codex\\hackson\\experiments\\results\\iter-002.json"
+}

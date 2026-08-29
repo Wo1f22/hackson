@@ -26,8 +26,8 @@ class ValueOfInformationPolicy:
         "feature", "material", "color", "use_case", "style", "budget", "size", "brand",
     )
     ANSWERABILITY_PRIOR = {
-        "feature": 1.25,
-        "material": 1.05,
+        "feature": 0.85,
+        "material": 1.30,
         "color": 0.95,
         "use_case": 0.90,
         "style": 0.82,
