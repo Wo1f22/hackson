@@ -228,6 +228,10 @@ class HybridRetriever:
                 len(value_terms) >= 2
                 and normalized_phrase(value) in normalized_document
             )
+            complete_evidence = bool(
+                len(value_terms) >= 2
+                and (exact_phrase or coverage == 1.0)
+            )
             matched = value in lowered or bool(overlap)
             if attribute == "budget":
                 try:
@@ -239,13 +243,13 @@ class HybridRetriever:
                 score += 1.4 if matched else -0.45
                 if matched and len(value_terms) >= 2:
                     score += 0.45 * coverage
-                    if exact_phrase:
+                    if complete_evidence:
                         score += min(1.4, 0.55 + 0.18 * len(value_terms))
             elif polarity == "prefer":
                 score += 0.75 if matched else 0.0
                 if matched and len(value_terms) >= 2:
                     score += 0.25 * coverage
-                    if exact_phrase:
+                    if complete_evidence:
                         score += min(0.8, 0.3 + 0.1 * len(value_terms))
             elif polarity == "dislike":
                 score += -2.0 if matched else 0.15

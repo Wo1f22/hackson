@@ -146,6 +146,21 @@ class RetrievalConstraintTest(unittest.TestCase):
         self.assertGreater(exact_score, partial_score + 1.0)
         self.assertGreater(partial_score, missing_score)
 
+    def test_repeated_tokens_use_order_independent_complete_coverage(self) -> None:
+        constraints = [{
+            "attribute": "material",
+            "value": "cotton; 100% Cotton",
+            "polarity": "must",
+            "active": True,
+        }]
+        complete = {"text": "Classic shirt made from 100% Cotton", "price": 25.0}
+        partial = {"text": "Classic cotton blend shirt", "price": 25.0}
+
+        complete_score = HybridRetriever._constraint_score(complete, constraints)
+        partial_score = HybridRetriever._constraint_score(partial, constraints)
+
+        self.assertGreater(complete_score, partial_score + 1.0)
+
     def test_single_token_constraint_keeps_high_recall_scoring(self) -> None:
         constraints = [{
             "attribute": "material",
