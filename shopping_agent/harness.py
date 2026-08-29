@@ -242,7 +242,8 @@ class ShoppingAgentHarness:
     def _compose(self, state: ShoppingState) -> dict[str, Any]:
         candidate_ids = list(state.get("candidate_ids") or [])
         top_k = max(1, min(int(state.get("top_k", 10)), 10))
-        recommendations = [{"parent_asin": parent_asin} for parent_asin in candidate_ids[:top_k]]
+        width = self._recommendation_width(int(state.get("turn", 1)), top_k)
+        recommendations = [{"parent_asin": parent_asin} for parent_asin in candidate_ids[:width]]
         intent = str(state["decision"].get("intent", "unknown"))
         message = self.question_policy.message(state.get("ask_attribute"), intent, len(candidate_ids))
         history = [*(state.get("history") or []), {
@@ -253,6 +254,12 @@ class ShoppingAgentHarness:
             "recommended_ids": candidate_ids[:top_k],
         }]
         return {"assistant_message": message, "recommendations": recommendations, "history": history}
+
+    @staticmethod
+    def _recommendation_width(turn: int, top_k: int) -> int:
+        """Expand the shortlist as evidence accumulates, then restore full recall."""
+        staged_width = {1: 1, 2: 1, 3: 2, 4: 4}.get(turn, top_k)
+        return max(1, min(top_k, staged_width))
 
     def reset(self, session_id: str, user_profile: dict[str, Any]) -> None:
         config = {"configurable": {"thread_id": session_id}}

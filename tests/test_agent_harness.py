@@ -244,6 +244,7 @@ class HarnessTest(unittest.TestCase):
             10,
         )
         self.assertEqual(response["recommendations"][0]["parent_asin"], "SHOE1")
+        self.assertEqual(len(response["recommendations"]), 1)
         self.assertIsNotNone(response["ask_attribute"])
         snapshot = self.harness.inspect_session("session-1")
         self.assertEqual(snapshot["intent_history"][-1]["intent"], "buying")
@@ -326,6 +327,16 @@ class HarnessTest(unittest.TestCase):
             item["attribute"] == "material"
             for item in snapshot["active_constraints"]
         ))
+
+    def test_progressive_shortlist_expands_and_respects_top_k(self) -> None:
+        widths = [
+            ShoppingAgentHarness._recommendation_width(turn, 10)
+            for turn in range(1, 7)
+        ]
+
+        self.assertEqual(widths, [1, 1, 2, 4, 10, 10])
+        self.assertEqual(widths, sorted(widths))
+        self.assertEqual(ShoppingAgentHarness._recommendation_width(4, 3), 3)
 
 
 if __name__ == "__main__":
