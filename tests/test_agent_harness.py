@@ -283,6 +283,37 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("material", snapshot["no_preference"])
         self.assertNotEqual(snapshot["ask_attribute"], "material")
 
+    def test_temporal_fusion_rewards_consistent_candidates(self) -> None:
+        fused = ShoppingAgentHarness._temporal_fuse(
+            current_ids=["NEW", "STABLE", "CURRENT_ONLY"],
+            previous_ids=["STABLE", "OLD"],
+            limit=3,
+        )
+
+        self.assertEqual(fused[0], "STABLE")
+        self.assertIn("NEW", fused)
+
+    def test_override_does_not_reuse_previous_candidates(self) -> None:
+        self.harness.reset("session-override-fusion", {})
+        self.harness.respond(
+            "session-override-fusion",
+            "I'm looking for running shoes. A key requirement is: leather.",
+            1,
+            10,
+        )
+        before = self.harness.inspect_session("session-override-fusion")["candidate_ids"]
+        response = self.harness.respond(
+            "session-override-fusion",
+            "Actually, ignore my earlier preference. What I need is: cotton.",
+            2,
+            10,
+        )
+        after = self.harness.inspect_session("session-override-fusion")["candidate_ids"]
+
+        self.assertIn("SHOE1", before)
+        self.assertEqual(response["ask_attribute"], "material")
+        self.assertNotEqual(before, after)
+
 
 if __name__ == "__main__":
     unittest.main()

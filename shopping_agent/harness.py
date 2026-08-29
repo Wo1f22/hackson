@@ -171,6 +171,7 @@ class ShoppingAgentHarness:
 
     def _retrieve(self, state: ShoppingState) -> dict[str, Any]:
         decision = state["decision"]
+        previous_ids = list(state.get("candidate_ids") or [])
         candidate_ids, scores = self.retriever.search(
             message=state["current_message"],
             active_constraints=list(state.get("active_constraints") or []),
@@ -178,7 +179,33 @@ class ShoppingAgentHarness:
             route=str(decision.get("route", "browsing")),
             limit=max(200, int(state.get("top_k", 10)) * 20),
         )
+        if (
+            previous_ids
+            and int(state.get("turn", 1)) > 1
+            and decision.get("intent") != "intent_override"
+        ):
+            candidate_ids = self._temporal_fuse(candidate_ids, previous_ids, len(candidate_ids))
         return {"candidate_ids": candidate_ids, "candidate_scores": scores}
+
+    @staticmethod
+    def _temporal_fuse(
+        current_ids: list[str],
+        previous_ids: list[str],
+        limit: int,
+        previous_weight: float = 0.03,
+    ) -> list[str]:
+        """Favor candidates supported on adjacent turns without overriding new evidence."""
+        if not current_ids or not previous_ids or limit <= 0:
+            return current_ids[:max(0, limit)]
+        fused: dict[str, float] = {}
+        for rank, parent_asin in enumerate(current_ids, start=1):
+            fused[parent_asin] = 1.0 / (45.0 + rank)
+        for rank, parent_asin in enumerate(previous_ids, start=1):
+            fused[parent_asin] = fused.get(parent_asin, 0.0) + previous_weight / (45.0 + rank)
+        return [
+            parent_asin
+            for parent_asin, _ in sorted(fused.items(), key=lambda item: (-item[1], item[0]))[:limit]
+        ]
 
     def _plan_question(self, state: ShoppingState) -> dict[str, Any]:
         decision = state["decision"]
