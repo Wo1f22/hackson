@@ -1,0 +1,43 @@
+{
+  "acceptance": {
+    "minimum": {
+      "hit_rate_at_10": 0.93,
+      "mrr": 0.53,
+      "recommended_technical_score": 0.78,
+      "scenario_metrics.intent_override.hit_rate_at_10": 0.75
+    },
+    "maximum": {
+      "mttc": 3.6
+    }
+  },
+  "comparison": {
+    "primary_metric": "recommended_technical_score",
+    "minimum_primary_improvement": 0.0001,
+    "higher_is_better_allowed_drop": {
+      "hit_rate_at_10": 0.005,
+      "mrr": 0.003,
+      "recommended_technical_score": 0.002,
+      "scenario_metrics.intent_override.hit_rate_at_10": 0.02
+    },
+    "lower_is_better_allowed_increase": {
+      "mttc": 0.1
+    }
+  },
+  "target": {
+    "minimum": {
+      "hit_rate_at_10": 0.97,
+      "mrr": 0.62,
+      "recommended_technical_score": 0.84,
+      "scenario_metrics.intent_override.hit_rate_at_10": 0.9
+    },
+    "maximum": {
+      "mttc": 3.0
+    }
+  },
+  "limits": {
+    "max_turns": 10,
+    "max_iterations": 8,
+    "max_consecutive_no_improvement": 3,
+    "budget_env": "EVAL_BUDGET_USD"
+  }
+}

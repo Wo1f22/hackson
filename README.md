@@ -28,6 +28,32 @@ Copy `.env.example` to `.env` only if the team wants to enable the optional
 structured-output LLM path. The deterministic path is the default and requires no
 API key.
 
+## Codex Autonomous Iteration
+
+The repository includes a hypothesis-driven loop that records every accepted and
+rejected version without rewriting history:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\iteration.py status
+.\.venv\Scripts\python.exe scripts\iteration.py start --slug <hypothesis>
+.\.venv\Scripts\python.exe scripts\run_eval.py --iteration NNN --mode off
+.\.venv\Scripts\python.exe scripts\check_gate.py --result experiments\results\iter-NNN.json --baseline <accepted-result>
+.\.venv\Scripts\python.exe scripts\iteration.py finish --iteration NNN --baseline <accepted-result>
+```
+
+Codex reads `AGENTS.md` before working. Detailed setup, permission, secret,
+branch, gate, and recovery instructions are in
+[`docs/autonomous_iteration.md`](docs/autonomous_iteration.md). Model roles are
+versioned in `config/models.yaml`; the real `OPENAI_API_KEY` stays in the OS
+environment or a local ignored `.env` file.
+
+Each iteration owns:
+
+- one `iteration/NNN-*` branch;
+- one `docs/iterations/iter-NNN.md` hypothesis and decision record;
+- one raw result plus gate/test evidence under `experiments/results/`;
+- one immutable `iter-NNN` Git tag.
+
 Build an AI shopping agent that asks useful follow-up questions and recommends the customer's hidden target product within at most 10 turns.
 
 ## What You Receive

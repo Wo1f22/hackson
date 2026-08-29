@@ -1,0 +1,27 @@
+provider: openai
+
+# 这里只记录模型用途和环境变量名，不保存任何密钥。
+models:
+  intent_classifier:
+    env: SHOPPING_LLM_MODEL
+    default: gpt-5.6-luna
+    purpose: low-latency structured intent and preference extraction
+  recommendation_agent:
+    env: SHOPPING_AGENT_MODEL
+    default: gpt-5.6-terra
+    purpose: optional query planning and recommendation explanation
+  evaluation_judge:
+    env: SHOPPING_JUDGE_MODEL
+    default: gpt-5.6-sol
+    purpose: optional qualitative evaluation only; never replaces exact ranking metrics
+
+secrets:
+  api_key_env: OPENAI_API_KEY
+
+runtime:
+  default_llm_mode: off
+  intent_confidence_threshold: 0.68
+  max_dialogue_turns: 10
+  max_iterations: 8
+  save_full_traces: true
+  deterministic_metrics_are_authoritative: true

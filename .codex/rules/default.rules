@@ -1,0 +1,80 @@
+# Narrow project rules: reduce repeated prompts without granting broad shell,
+# Python, filesystem, network, or destructive Git access.
+
+prefix_rule(
+    pattern = ["git", "status"],
+    decision = "allow",
+    justification = "Read repository state",
+)
+
+prefix_rule(
+    pattern = ["git", "diff"],
+    decision = "allow",
+    justification = "Inspect changes before an iteration commit",
+)
+
+prefix_rule(
+    pattern = ["git", "log"],
+    decision = "allow",
+    justification = "Inspect immutable iteration history",
+)
+
+prefix_rule(
+    pattern = ["git", "switch", "-c"],
+    decision = "allow",
+    justification = "Create an isolated local iteration branch",
+)
+
+prefix_rule(
+    pattern = ["git", "add", "--all"],
+    decision = "allow",
+    justification = "Stage one completed iteration",
+)
+
+prefix_rule(
+    pattern = ["git", "commit", "-m"],
+    decision = "allow",
+    justification = "Save one immutable local iteration checkpoint",
+)
+
+prefix_rule(
+    pattern = ["git", "tag"],
+    decision = "allow",
+    justification = "Create an immutable iteration label",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "--force"],
+    decision = "forbidden",
+    justification = "Force push can destroy published iteration history",
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Hard reset can discard experiment evidence",
+)
+
+prefix_rule(
+    pattern = ["git", "clean", "-fd"],
+    decision = "forbidden",
+    justification = "Recursive clean can delete untracked experiment evidence",
+)
+
+prefix_rule(
+    pattern = ["git", "branch", "-D"],
+    decision = "forbidden",
+    justification = "Iteration branches are retained for review",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "origin", "main"],
+    decision = "forbidden",
+    justification = "Push iteration branches and merge main only after review",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "-u", "origin", "main"],
+    decision = "forbidden",
+    justification = "Push iteration branches and merge main only after review",
+)

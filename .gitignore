@@ -23,3 +23,9 @@ docs/participant_release_checklist.md
 tests/test_5core_builder.py
 tests/test_organizer_pipeline.py
 *.log
+# Local caches produced by SQLite retrieval or editor tooling.
+*.sqlite
+*.sqlite3
+.coverage
+.ruff_cache/
+.mypy_cache/
