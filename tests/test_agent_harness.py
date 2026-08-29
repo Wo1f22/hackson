@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from shopping_agent.harness import ShoppingAgentHarness
+from shopping_agent.intent import IntentAnalyzer
+
+
+def write_catalog(path: Path) -> None:
+    rows = [
+        {
+            "parent_asin": "SHOE1",
+            "title": "Black leather trail running shoes",
+            "features": ["waterproof leather", "wide comfortable fit"],
+            "description": ["outdoor trail shoe"],
+            "price": 79.0,
+            "categories": ["Clothing, Shoes & Jewelry", "Shoes", "Running"],
+            "details": {"Department": "mens"},
+            "average_rating": 4.7,
+            "rating_number": 500,
+            "store": "TrailCo",
+        },
+        {
+            "parent_asin": "SHIRT1",
+            "title": "Blue cotton casual shirt",
+            "features": ["100% cotton", "button closure"],
+            "description": ["lightweight everyday shirt"],
+            "price": 29.0,
+            "categories": ["Clothing, Shoes & Jewelry", "Clothing", "Shirts"],
+            "details": {"Department": "mens"},
+            "average_rating": 4.3,
+            "rating_number": 100,
+            "store": "Example",
+        },
+        {
+            "parent_asin": "SHOE2",
+            "title": "White canvas casual shoes",
+            "features": ["lightweight canvas"],
+            "description": ["street walking shoe"],
+            "price": 49.0,
+            "categories": ["Clothing, Shoes & Jewelry", "Shoes", "Fashion Sneakers"],
+            "details": {"Department": "womens"},
+            "average_rating": 4.1,
+            "rating_number": 80,
+            "store": "Example",
+        },
+    ]
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+
+class IntentAnalyzerTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.previous_mode = os.environ.get("SHOPPING_LLM_MODE")
+        os.environ["SHOPPING_LLM_MODE"] = "off"
+
+    def tearDown(self) -> None:
+        if self.previous_mode is None:
+            os.environ.pop("SHOPPING_LLM_MODE", None)
+        else:
+            os.environ["SHOPPING_LLM_MODE"] = self.previous_mode
+
+    def test_detects_override_and_retires_old_non_category_constraints(self) -> None:
+        analyzer = IntentAnalyzer(["Canvas"])
+        decision, usage = analyzer.analyze(
+            message="Actually, ignore my earlier preference. What I need is: cotton.",
+            turn=3,
+            active_constraints=[
+                {"attribute": "category", "value": "shirt", "polarity": "must"},
+                {"attribute": "material", "value": "leather", "polarity": "prefer"},
+            ],
+            history=[],
+            user_profile={},
+        )
+        self.assertEqual(decision.intent, "intent_override")
+        self.assertIn("material", decision.remove_attributes)
+        self.assertTrue(any(item.value == "cotton" for item in decision.constraints))
+        self.assertFalse(any(item.attribute == "brand" for item in decision.constraints))
+        self.assertEqual(usage["prompt_tokens"], 0)
+
+
+class HarnessTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.previous_mode = os.environ.get("SHOPPING_LLM_MODE")
+        os.environ["SHOPPING_LLM_MODE"] = "off"
+        self.directory = tempfile.TemporaryDirectory()
+        self.catalog_path = Path(self.directory.name) / "catalog.jsonl"
+        write_catalog(self.catalog_path)
+        self.harness = ShoppingAgentHarness(str(self.catalog_path))
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+        if self.previous_mode is None:
+            os.environ.pop("SHOPPING_LLM_MODE", None)
+        else:
+            os.environ["SHOPPING_LLM_MODE"] = self.previous_mode
+
+    def test_recommends_each_turn_and_persists_memory(self) -> None:
+        self.harness.reset("session-1", {"preference_tags": ["comfort"]})
+        response = self.harness.respond(
+            "session-1",
+            "I'm looking for running shoes. A key requirement is: leather.",
+            1,
+            10,
+        )
+        self.assertEqual(response["recommendations"][0]["parent_asin"], "SHOE1")
+        self.assertIsNotNone(response["ask_attribute"])
+        snapshot = self.harness.inspect_session("session-1")
+        self.assertEqual(snapshot["intent_history"][-1]["intent"], "buying")
+        self.assertTrue(snapshot["user_portrait"]["active_preferences"])
+
+    def test_override_moves_old_constraint_to_event_log(self) -> None:
+        self.harness.reset("session-2", {})
+        self.harness.respond(
+            "session-2",
+            "I'm looking for running shoes. A key requirement is: leather.",
+            1,
+            10,
+        )
+        response = self.harness.respond(
+            "session-2",
+            "Actually, ignore my earlier preference. What I need is: cotton.",
+            2,
+            10,
+        )
+        snapshot = self.harness.inspect_session("session-2")
+        active_values = {item["value"].lower() for item in snapshot["active_constraints"]}
+        superseded_values = {item["value"].lower() for item in snapshot["superseded_constraints"]}
+        self.assertIn("cotton", active_values)
+        self.assertIn("leather", superseded_values)
+        self.assertEqual(response["ask_attribute"], "material")
+
+    def test_boundary_prevents_reasking_attribute(self) -> None:
+        self.harness.reset("session-3", {})
+        self.harness.respond("session-3", "I'm looking for shirts, but I'm still exploring.", 1, 10)
+        self.harness.respond(
+            "session-3",
+            "I don't have a preference for material; please use your judgment.",
+            2,
+            10,
+        )
+        snapshot = self.harness.inspect_session("session-3")
+        self.assertIn("material", snapshot["no_preference"])
+        self.assertNotEqual(snapshot["ask_attribute"], "material")
+
+
+if __name__ == "__main__":
+    unittest.main()
