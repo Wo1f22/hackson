@@ -38,6 +38,11 @@ def terms(text: str, limit: int = 60) -> list[str]:
     ))[:limit]
 
 
+def normalized_phrase(text: str) -> str:
+    """Normalize punctuation without discarding informative numbers."""
+    return " ".join(TOKEN_RE.findall(text.lower()))
+
+
 class HybridRetriever:
     """In-memory multi-route FTS retrieval plus scoring-aligned reranking."""
 
@@ -206,6 +211,7 @@ class HybridRetriever:
     def _constraint_score(product: dict[str, Any], constraints: list[dict[str, Any]]) -> float:
         lowered = product["text"].lower()
         document_terms = set(terms(lowered, 500))
+        normalized_document = normalized_phrase(lowered)
         score = 0.0
         for item in constraints:
             if not item.get("active", True):
@@ -215,7 +221,14 @@ class HybridRetriever:
             polarity = str(item.get("polarity", "other"))
             if not value:
                 continue
-            matched = value in lowered or bool(set(terms(value)) & document_terms)
+            value_terms = set(terms(value))
+            overlap = value_terms & document_terms
+            coverage = len(overlap) / len(value_terms) if value_terms else 0.0
+            exact_phrase = bool(
+                len(value_terms) >= 2
+                and normalized_phrase(value) in normalized_document
+            )
+            matched = value in lowered or bool(overlap)
             if attribute == "budget":
                 try:
                     price = float(product.get("price"))
@@ -224,8 +237,16 @@ class HybridRetriever:
                     matched = False
             if polarity == "must":
                 score += 1.4 if matched else -0.45
+                if matched and len(value_terms) >= 2:
+                    score += 0.45 * coverage
+                    if exact_phrase:
+                        score += min(1.4, 0.55 + 0.18 * len(value_terms))
             elif polarity == "prefer":
                 score += 0.75 if matched else 0.0
+                if matched and len(value_terms) >= 2:
+                    score += 0.25 * coverage
+                    if exact_phrase:
+                        score += min(0.8, 0.3 + 0.1 * len(value_terms))
             elif polarity == "dislike":
                 score += -2.0 if matched else 0.15
         return score

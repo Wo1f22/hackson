@@ -8,6 +8,7 @@ from pathlib import Path
 
 from shopping_agent.harness import ShoppingAgentHarness
 from shopping_agent.intent import IntentAnalyzer
+from shopping_agent.retrieval import HybridRetriever
 
 
 def write_catalog(path: Path) -> None:
@@ -80,6 +81,41 @@ class IntentAnalyzerTest(unittest.TestCase):
         self.assertTrue(any(item.value == "cotton" for item in decision.constraints))
         self.assertFalse(any(item.attribute == "brand" for item in decision.constraints))
         self.assertEqual(usage["prompt_tokens"], 0)
+
+
+class RetrievalConstraintTest(unittest.TestCase):
+    def test_exact_multiword_constraint_outranks_partial_token_collision(self) -> None:
+        constraints = [{
+            "attribute": "material",
+            "value": "90% Cotton, 10% Others",
+            "polarity": "must",
+            "active": True,
+        }]
+        exact = {"text": "Pullover made from 90% Cotton, 10% Others", "price": 30.0}
+        partial = {"text": "Pullover made from cotton", "price": 30.0}
+        missing = {"text": "Pullover made from wool", "price": 30.0}
+
+        exact_score = HybridRetriever._constraint_score(exact, constraints)
+        partial_score = HybridRetriever._constraint_score(partial, constraints)
+        missing_score = HybridRetriever._constraint_score(missing, constraints)
+
+        self.assertGreater(exact_score, partial_score + 1.0)
+        self.assertGreater(partial_score, missing_score)
+
+    def test_single_token_constraint_keeps_high_recall_scoring(self) -> None:
+        constraints = [{
+            "attribute": "material",
+            "value": "cotton",
+            "polarity": "must",
+            "active": True,
+        }]
+        matching = {"text": "Lightweight cotton shirt", "price": 20.0}
+        missing = {"text": "Lightweight wool shirt", "price": 20.0}
+
+        self.assertGreater(
+            HybridRetriever._constraint_score(matching, constraints),
+            HybridRetriever._constraint_score(missing, constraints),
+        )
 
 
 class HarnessTest(unittest.TestCase):
