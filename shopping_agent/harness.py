@@ -193,7 +193,7 @@ class ShoppingAgentHarness:
 
     def _popularity_weight(self, state: ShoppingState) -> float:
         """Use purchase-frequency evidence only on unambiguous non-override routes."""
-        return 1.0 if self._question_prior_profile(state) == "structured" else 0.0
+        return 4.0 if self._question_prior_profile(state) == "structured" else 0.0
 
     def _plan_question(self, state: ShoppingState) -> dict[str, Any]:
         decision = state["decision"]

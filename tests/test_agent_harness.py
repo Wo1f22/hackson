@@ -360,7 +360,7 @@ class HarnessTest(unittest.TestCase):
             "intent_history": [{"intent": "browsing"}, {"intent": "intent_override"}],
         }
 
-        self.assertEqual(self.harness._popularity_weight(explicit), 1.0)
+        self.assertEqual(self.harness._popularity_weight(explicit), 4.0)
         self.assertEqual(self.harness._popularity_weight(ambiguous), 0.0)
         self.assertEqual(self.harness._popularity_weight(overridden), 0.0)
 
