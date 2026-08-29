@@ -4,7 +4,7 @@ import json
 import math
 import re
 import sqlite3
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +51,8 @@ class HybridRetriever:
         self.connection = sqlite3.connect(":memory:", check_same_thread=False)
         self.products: dict[str, dict[str, Any]] = {}
         self.brands: set[str] = set()
+        self.document_frequencies: Counter[str] = Counter()
+        self.document_count = 0
         self._build_index()
 
     def _build_index(self) -> None:
@@ -72,6 +74,7 @@ class HybridRetriever:
                 store = flatten(product.get("store"))
                 description = flatten(product.get("description"))
                 full_text = " ".join((title, categories, features, details, store, description))
+                self.document_frequencies.update(set(terms(full_text, 2000)))
                 self.products[parent_asin] = {
                     "parent_asin": parent_asin,
                     "title": title,
@@ -95,6 +98,7 @@ class HybridRetriever:
         if batch:
             cursor.executemany("INSERT INTO products VALUES (?, ?, ?, ?, ?, ?, ?)", batch)
         self.connection.commit()
+        self.document_count = len(self.products)
 
     @staticmethod
     def _facets(product: dict[str, Any], full_text: str) -> dict[str, str]:
@@ -163,11 +167,20 @@ class HybridRetriever:
         if not fused:
             return [], {}
 
+        constraint_rarities = {
+            str(item.get("value", "")).lower().strip(): self._constraint_rarity(
+                str(item.get("value", ""))
+            )
+            for item in active_constraints
+            if item.get("active", True)
+        }
         reranked: list[tuple[float, str]] = []
         for parent_asin, rrf_score in fused.items():
             product = self.products[parent_asin]
             score = 16.0 * rrf_score
-            score += self._constraint_score(product, active_constraints)
+            score += self._constraint_score(
+                product, active_constraints, constraint_rarities
+            )
             score += self._lexical_score(product, message, category_values, constraint_values)
             score += min(float(product["average_rating"]) / 5.0, 1.0) * 0.015
             score += min(math.log1p(float(product["rating_number"])) / 12.0, 1.0) * 0.01
@@ -208,7 +221,11 @@ class HybridRetriever:
         return coverage * 1.6 + title_overlap * 1.2 + category_overlap * 0.9
 
     @staticmethod
-    def _constraint_score(product: dict[str, Any], constraints: list[dict[str, Any]]) -> float:
+    def _constraint_score(
+        product: dict[str, Any],
+        constraints: list[dict[str, Any]],
+        constraint_rarities: dict[str, float] | None = None,
+    ) -> float:
         lowered = product["text"].lower()
         document_terms = set(terms(lowered, 500))
         normalized_document = normalized_phrase(lowered)
@@ -241,15 +258,31 @@ class HybridRetriever:
                     score += 0.45 * coverage
                     if exact_phrase:
                         score += min(1.4, 0.55 + 0.18 * len(value_terms))
+                        score += 0.9 * (constraint_rarities or {}).get(value, 0.0)
             elif polarity == "prefer":
                 score += 0.75 if matched else 0.0
                 if matched and len(value_terms) >= 2:
                     score += 0.25 * coverage
                     if exact_phrase:
                         score += min(0.8, 0.3 + 0.1 * len(value_terms))
+                        score += 0.45 * (constraint_rarities or {}).get(value, 0.0)
             elif polarity == "dislike":
                 score += -2.0 if matched else 0.15
         return score
+
+    def _constraint_rarity(self, value: str) -> float:
+        value_terms = set(terms(value))
+        if len(value_terms) < 2 or self.document_count <= 1:
+            return 0.0
+        denominator = math.log(self.document_count + 1.0)
+        scores = [
+            math.log(
+                (self.document_count + 1.0)
+                / (self.document_frequencies.get(term, 0) + 1.0)
+            ) / denominator
+            for term in value_terms
+        ]
+        return max(0.0, min(1.0, sum(scores) / len(scores)))
 
     def facet_distribution(self, candidate_ids: list[str], attribute: str) -> dict[str, int]:
         counts: dict[str, int] = defaultdict(int)

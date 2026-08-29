@@ -1,0 +1,23 @@
+test_boundary_prevents_reasking_attribute (tests.test_agent_harness.HarnessTest.test_boundary_prevents_reasking_attribute) ... ok
+test_override_moves_old_constraint_to_event_log (tests.test_agent_harness.HarnessTest.test_override_moves_old_constraint_to_event_log) ... ok
+test_recommends_each_turn_and_persists_memory (tests.test_agent_harness.HarnessTest.test_recommends_each_turn_and_persists_memory) ... ok
+test_brand_requires_explicit_evidence_or_bare_value (tests.test_agent_harness.IntentAnalyzerTest.test_brand_requires_explicit_evidence_or_bare_value) ... ok
+test_detects_override_and_retires_old_non_category_constraints (tests.test_agent_harness.IntentAnalyzerTest.test_detects_override_and_retires_old_non_category_constraints) ... ok
+test_ambiguous_or_overridden_session_uses_legacy_profile (tests.test_agent_harness.QuestionRoutingTest.test_ambiguous_or_overridden_session_uses_legacy_profile) ... ok
+test_structured_profile_changes_high_entropy_question (tests.test_agent_harness.QuestionRoutingTest.test_structured_profile_changes_high_entropy_question) ... ok
+test_constraint_rarity_downweights_common_catalog_terms (tests.test_agent_harness.RetrievalConstraintTest.test_constraint_rarity_downweights_common_catalog_terms) ... ok
+test_exact_multiword_constraint_outranks_partial_token_collision (tests.test_agent_harness.RetrievalConstraintTest.test_exact_multiword_constraint_outranks_partial_token_collision) ... ok
+test_rarity_bonus_requires_existing_contiguous_exact_phrase (tests.test_agent_harness.RetrievalConstraintTest.test_rarity_bonus_requires_existing_contiguous_exact_phrase) ... ok
+test_single_token_constraint_keeps_high_recall_scoring (tests.test_agent_harness.RetrievalConstraintTest.test_single_token_constraint_keeps_high_recall_scoring) ... ok
+test_evaluate_derives_hidden_fields_when_public_set_omits_them (tests.test_evaluator.EvaluatorTest.test_evaluate_derives_hidden_fields_when_public_set_omits_them) ... ok
+test_metric_summary_assigns_turn_11_to_miss (tests.test_evaluator.EvaluatorTest.test_metric_summary_assigns_turn_11_to_miss) ... ok
+test_normalization_preserves_first_valid_unique_order (tests.test_evaluator.EvaluatorTest.test_normalization_preserves_first_valid_unique_order) ... ok
+test_equal_infrastructure_result_requires_explicit_allow_equal (tests.test_iteration_tools.GateTest.test_equal_infrastructure_result_requires_explicit_allow_equal) ... ok
+test_nested_number_reads_scenario_metric (tests.test_iteration_tools.GateTest.test_nested_number_reads_scenario_metric) ... ok
+test_regression_is_rejected_even_when_equal_is_allowed (tests.test_iteration_tools.GateTest.test_regression_is_rejected_even_when_equal_is_allowed) ... ok
+test_slug_and_result_names_are_normalized (tests.test_iteration_tools.IterationInputTest.test_slug_and_result_names_are_normalized) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.078s
+
+OK

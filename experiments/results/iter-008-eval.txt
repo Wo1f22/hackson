@@ -1,0 +1,64 @@
+{
+  "sample_count": 200,
+  "hit_rate_at_10": 0.98,
+  "mrr": 0.58449,
+  "mttc": 2.925,
+  "efficiency": 0.8075,
+  "recommended_technical_score": 0.826847,
+  "reported_token_usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "scenario_metrics": {
+    "boundary": {
+      "sample_count": 10,
+      "hit_rate_at_10": 1.0,
+      "mrr": 0.529444,
+      "mttc": 5.0
+    },
+    "browsing": {
+      "sample_count": 80,
+      "hit_rate_at_10": 0.9875,
+      "mrr": 0.577485,
+      "mttc": 2.4
+    },
+    "buying": {
+      "sample_count": 80,
+      "hit_rate_at_10": 0.9875,
+      "mrr": 0.608433,
+      "mttc": 2.425
+    },
+    "intent_override": {
+      "sample_count": 30,
+      "hit_rate_at_10": 0.933333,
+      "mrr": 0.557672,
+      "mttc": 4.966667
+    }
+  },
+  "run_metadata": {
+    "iteration": "008",
+    "suffix": null,
+    "started_at_utc": "2026-08-29T07:36:00.266085+00:00",
+    "elapsed_seconds": 114.09613,
+    "git_branch": "iteration/008-rarity-aware-exact-evidence",
+    "git_commit": "8998bfc04fdc91988204df235aaa9171c2c4f70c",
+    "git_dirty": true,
+    "llm_mode": "off",
+    "intent_model": null,
+    "agent_model": null,
+    "judge_model": null,
+    "dataset": "D:\\codex\\hackson\\data\\public_set.jsonl",
+    "dataset_sha256": "857259f7a438e6188ac63e18995b6ff4489bfcfc4a716a798b9a2aa0ee8f7579",
+    "catalog": "D:\\codex\\hackson\\data\\catalog.jsonl",
+    "catalog_sha256": "da979b05a68af864cb0dcf9ee6a81c010c7e66a57978ad286c7a2e005fc69a67",
+    "miss_count": 4,
+    "miss_sample_ids": [
+      "public_0020",
+      "public_0087",
+      "public_0144",
+      "public_0183"
+    ]
+  },
+  "result_file": "D:\\codex\\hackson\\experiments\\results\\iter-008.json"
+}

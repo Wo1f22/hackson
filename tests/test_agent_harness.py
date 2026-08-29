@@ -161,6 +161,44 @@ class RetrievalConstraintTest(unittest.TestCase):
             HybridRetriever._constraint_score(missing, constraints),
         )
 
+    def test_rarity_bonus_requires_existing_contiguous_exact_phrase(self) -> None:
+        constraints = [{
+            "attribute": "feature",
+            "value": "rare weave",
+            "polarity": "must",
+            "active": True,
+        }]
+        rarity = {"rare weave": 1.0}
+        exact = {"text": "A rare weave finish", "price": 20.0}
+        reordered = {"text": "A weave with rare fibers", "price": 20.0}
+
+        exact_delta = (
+            HybridRetriever._constraint_score(exact, constraints, rarity)
+            - HybridRetriever._constraint_score(exact, constraints)
+        )
+        reordered_delta = (
+            HybridRetriever._constraint_score(reordered, constraints, rarity)
+            - HybridRetriever._constraint_score(reordered, constraints)
+        )
+
+        self.assertAlmostEqual(exact_delta, 0.9)
+        self.assertEqual(reordered_delta, 0.0)
+
+    def test_constraint_rarity_downweights_common_catalog_terms(self) -> None:
+        retriever = object.__new__(HybridRetriever)
+        retriever.document_count = 100
+        retriever.document_frequencies = {
+            "common": 90,
+            "fabric": 80,
+            "rare": 1,
+            "weave": 2,
+        }
+
+        common = retriever._constraint_rarity("common fabric")
+        rare = retriever._constraint_rarity("rare weave")
+
+        self.assertGreater(rare, common)
+
 
 class QuestionRoutingTest(unittest.TestCase):
     class StubRetriever:
