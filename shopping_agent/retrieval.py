@@ -235,14 +235,15 @@ class HybridRetriever:
                     matched = price <= float(value)
                 except (TypeError, ValueError):
                     matched = False
+            positive_coverage = coverage if len(value_terms) >= 2 else float(matched)
             if polarity == "must":
-                score += 1.4 if matched else -0.45
+                score += 1.4 * positive_coverage if matched else -0.45
                 if matched and len(value_terms) >= 2:
                     score += 0.45 * coverage
                     if exact_phrase:
                         score += min(1.4, 0.55 + 0.18 * len(value_terms))
             elif polarity == "prefer":
-                score += 0.75 if matched else 0.0
+                score += 0.75 * positive_coverage if matched else 0.0
                 if matched and len(value_terms) >= 2:
                     score += 0.25 * coverage
                     if exact_phrase:

@@ -161,6 +161,24 @@ class RetrievalConstraintTest(unittest.TestCase):
             HybridRetriever._constraint_score(missing, constraints),
         )
 
+    def test_multiword_partial_match_scales_with_token_coverage(self) -> None:
+        constraints = [{
+            "attribute": "feature",
+            "value": "soft breathable cotton",
+            "polarity": "must",
+            "active": True,
+        }]
+        complete = {"text": "Cotton fabric that is breathable and soft", "price": 20.0}
+        partial = {"text": "Soft wool fabric", "price": 20.0}
+        missing = {"text": "Durable leather fabric", "price": 20.0}
+
+        complete_score = HybridRetriever._constraint_score(complete, constraints)
+        partial_score = HybridRetriever._constraint_score(partial, constraints)
+        missing_score = HybridRetriever._constraint_score(missing, constraints)
+
+        self.assertGreater(complete_score, partial_score)
+        self.assertGreater(partial_score, missing_score)
+
 
 class QuestionRoutingTest(unittest.TestCase):
     class StubRetriever:

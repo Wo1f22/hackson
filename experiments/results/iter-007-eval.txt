@@ -1,0 +1,65 @@
+{
+  "sample_count": 200,
+  "hit_rate_at_10": 0.975,
+  "mrr": 0.585853,
+  "mttc": 2.92,
+  "efficiency": 0.808,
+  "recommended_technical_score": 0.824856,
+  "reported_token_usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "scenario_metrics": {
+    "boundary": {
+      "sample_count": 10,
+      "hit_rate_at_10": 1.0,
+      "mrr": 0.526944,
+      "mttc": 5.0
+    },
+    "browsing": {
+      "sample_count": 80,
+      "hit_rate_at_10": 0.9875,
+      "mrr": 0.575838,
+      "mttc": 2.4
+    },
+    "buying": {
+      "sample_count": 80,
+      "hit_rate_at_10": 0.975,
+      "mrr": 0.6138,
+      "mttc": 2.4125
+    },
+    "intent_override": {
+      "sample_count": 30,
+      "hit_rate_at_10": 0.933333,
+      "mrr": 0.557672,
+      "mttc": 4.966667
+    }
+  },
+  "run_metadata": {
+    "iteration": "007",
+    "suffix": null,
+    "started_at_utc": "2026-08-29T07:29:54.290605+00:00",
+    "elapsed_seconds": 110.020844,
+    "git_branch": "iteration/007-coverage-calibrated-partials",
+    "git_commit": "8998bfc04fdc91988204df235aaa9171c2c4f70c",
+    "git_dirty": true,
+    "llm_mode": "off",
+    "intent_model": null,
+    "agent_model": null,
+    "judge_model": null,
+    "dataset": "D:\\codex\\hackson\\data\\public_set.jsonl",
+    "dataset_sha256": "857259f7a438e6188ac63e18995b6ff4489bfcfc4a716a798b9a2aa0ee8f7579",
+    "catalog": "D:\\codex\\hackson\\data\\catalog.jsonl",
+    "catalog_sha256": "da979b05a68af864cb0dcf9ee6a81c010c7e66a57978ad286c7a2e005fc69a67",
+    "miss_count": 5,
+    "miss_sample_ids": [
+      "public_0020",
+      "public_0087",
+      "public_0144",
+      "public_0178",
+      "public_0183"
+    ]
+  },
+  "result_file": "D:\\codex\\hackson\\experiments\\results\\iter-007.json"
+}
