@@ -1,0 +1,32 @@
+{
+  "generator": "scripts/generate_dynamic_sets.py",
+  "seed": "dynamic-comparison-v2-2026-08-30",
+  "catalog_sha256": "da979b05a68af864cb0dcf9ee6a81c010c7e66a57978ad286c7a2e005fc69a67",
+  "public_set_sha256": "857259f7a438e6188ac63e18995b6ff4489bfcfc4a716a798b9a2aa0ee8f7579",
+  "public_target_overlap": 0,
+  "cross_set_target_overlap": 0,
+  "datasets": {
+    "comparison_v2": {
+      "path": "experiments\\datasets\\comparison_v2.jsonl",
+      "sha256": "30121422b2d2fbf182f387d90833e733fa66da954c0fedde5660f337a28b6ea7",
+      "sample_count": 900,
+      "scenario_counts": {
+        "browsing": 360,
+        "buying": 360,
+        "boundary": 45,
+        "intent_override": 135
+      }
+    },
+    "stress_v2": {
+      "path": "experiments\\datasets\\stress_v2.jsonl",
+      "sha256": "1d69b327f8d5c2a1d7988bee1e9bccb98ccaa1afdcb9c784a5779c19aaf8c3e5",
+      "sample_count": 400,
+      "scenario_counts": {
+        "browsing": 100,
+        "buying": 100,
+        "intent_override": 100,
+        "boundary": 100
+      }
+    }
+  }
+}
