@@ -1,0 +1,44 @@
+{
+  "generator": "scripts/generate_dynamic_sets.py",
+  "seed": "final-holdout-v3-2026-08-30",
+  "catalog_sha256": "da979b05a68af864cb0dcf9ee6a81c010c7e66a57978ad286c7a2e005fc69a67",
+  "public_set_sha256": "857259f7a438e6188ac63e18995b6ff4489bfcfc4a716a798b9a2aa0ee8f7579",
+  "public_target_overlap": 0,
+  "cross_set_target_overlap": 0,
+  "excluded_datasets": [
+    {
+      "path": "experiments\\datasets\\comparison_v2.jsonl",
+      "sha256": "30121422b2d2fbf182f387d90833e733fa66da954c0fedde5660f337a28b6ea7",
+      "sample_count": 900
+    },
+    {
+      "path": "experiments\\datasets\\stress_v2.jsonl",
+      "sha256": "1d69b327f8d5c2a1d7988bee1e9bccb98ccaa1afdcb9c784a5779c19aaf8c3e5",
+      "sample_count": 400
+    }
+  ],
+  "datasets": {
+    "final_comparison_v3": {
+      "path": "experiments\\datasets\\final_comparison_v3.jsonl",
+      "sha256": "f96a2414f92b0a648358a9f6eff6954556f106e2926403597f5284d7ce18eb3e",
+      "sample_count": 800,
+      "scenario_counts": {
+        "buying": 320,
+        "browsing": 320,
+        "intent_override": 120,
+        "boundary": 40
+      }
+    },
+    "final_stress_v3": {
+      "path": "experiments\\datasets\\final_stress_v3.jsonl",
+      "sha256": "8d95811d9b3ad518b0d5ad25962b52de63ff79d455d81d050a332d6e0b70f77a",
+      "sample_count": 400,
+      "scenario_counts": {
+        "browsing": 100,
+        "buying": 100,
+        "intent_override": 100,
+        "boundary": 100
+      }
+    }
+  }
+}

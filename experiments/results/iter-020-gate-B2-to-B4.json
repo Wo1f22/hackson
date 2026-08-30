@@ -1,0 +1,75 @@
+{
+  "accepted": false,
+  "paired_technical_score": {
+    "sample_count": 900,
+    "mean_delta": 0.00019537,
+    "confidence": 0.95,
+    "ci_lower": -0.00247849,
+    "ci_upper": 0.00294462,
+    "bootstrap_iterations": 10000,
+    "seed": 20260830,
+    "passed": false
+  },
+  "scenario_hit_rate_checks": [
+    {
+      "scenario": "boundary",
+      "baseline_hit_rate_at_10": 1.0,
+      "candidate_hit_rate_at_10": 1.0,
+      "delta": 0.0,
+      "minimum_allowed_delta": -0.01,
+      "passed": true
+    },
+    {
+      "scenario": "browsing",
+      "baseline_hit_rate_at_10": 0.991667,
+      "candidate_hit_rate_at_10": 0.994444,
+      "delta": 0.002778,
+      "minimum_allowed_delta": -0.01,
+      "passed": true
+    },
+    {
+      "scenario": "buying",
+      "baseline_hit_rate_at_10": 0.988889,
+      "candidate_hit_rate_at_10": 0.988889,
+      "delta": 0.0,
+      "minimum_allowed_delta": -0.01,
+      "passed": true
+    },
+    {
+      "scenario": "intent_override",
+      "baseline_hit_rate_at_10": 0.992593,
+      "candidate_hit_rate_at_10": 0.992593,
+      "delta": 0.0,
+      "minimum_allowed_delta": -0.01,
+      "passed": true
+    }
+  ],
+  "engineering_checks": {
+    "p95_latency_ms": {
+      "baseline": 352.0271,
+      "candidate": 357.7627,
+      "maximum": 1000.0,
+      "passed": true
+    },
+    "exception_rate": {
+      "baseline": 0.0,
+      "candidate": 0.0,
+      "maximum": 0.001,
+      "passed": true
+    },
+    "total_tokens": {
+      "baseline": 0,
+      "candidate": 0,
+      "maximum": 0,
+      "passed": true
+    }
+  },
+  "state_audit_f1_delta": {
+    "category": 0.0,
+    "must": -0.006695,
+    "prefer": -0.001334,
+    "exclude": -0.003466,
+    "override": 0.0,
+    "no_preference": -0.000727
+  }
+}

@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 
 from scripts.check_gate import evaluate_gate, nested_number
-from scripts.iteration import slugify
+from scripts.iteration import build_parser, slugify
 from scripts.run_eval import iteration_label, safe_suffix
 
 
@@ -54,6 +54,12 @@ class IterationInputTest(unittest.TestCase):
         self.assertEqual(slugify("Intent Override Memory"), "intent-override-memory")
         self.assertEqual(iteration_label("2"), "002")
         self.assertEqual(safe_suffix("LLM Judge"), "llm-judge")
+
+    def test_finish_accepts_explicit_decision_report(self) -> None:
+        args = build_parser().parse_args([
+            "finish", "--iteration", "20", "--decision-report", "gate.json",
+        ])
+        self.assertEqual(args.decision_report, "gate.json")
 
 
 if __name__ == "__main__":

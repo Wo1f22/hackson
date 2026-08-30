@@ -6,6 +6,7 @@ from pathlib import Path
 
 from evaluator.dynamic_evaluator import DynamicConversation, StateAudit, evaluate_dynamic
 from scripts.generate_dynamic_sets import BALANCED_MIX, OFFICIAL_MIX, scenario_counts
+from scripts.compare_dynamic_results import compare, session_contribution
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,6 +59,37 @@ class EchoAgent:
 
 
 class DynamicEvaluationTest(unittest.TestCase):
+    def test_session_contribution_matches_official_components(self) -> None:
+        value = session_contribution({
+            "hit": True, "reciprocal_rank": 0.5, "first_hit_turn": 2,
+        })
+        self.assertAlmostEqual(value, 0.5 + 0.15 + 0.18)
+
+    def test_paired_gate_accepts_uniform_improvement(self) -> None:
+        baseline_sessions = [
+            {
+                "sample_id": f"S{index}", "scenario_type": "buying", "hit": False,
+                "reciprocal_rank": 0.0, "first_hit_turn": None,
+            }
+            for index in range(20)
+        ]
+        candidate_sessions = [
+            {
+                **item, "hit": True, "reciprocal_rank": 1.0, "first_hit_turn": 1,
+            }
+            for item in baseline_sessions
+        ]
+        shell = {
+            "engineering": {"p95_latency_ms": 10, "exception_rate": 0},
+            "reported_token_usage": {"total_tokens": 0},
+            "state_audit": {},
+        }
+        report = compare(
+            {**shell, "sessions": baseline_sessions},
+            {**shell, "sessions": candidate_sessions},
+            bootstrap_iterations=100,
+        )
+        self.assertTrue(report["accepted"])
     def test_scenario_mixes_are_exact(self) -> None:
         self.assertEqual(scenario_counts(900, OFFICIAL_MIX), {
             "buying": 360, "browsing": 360, "intent_override": 135, "boundary": 45,

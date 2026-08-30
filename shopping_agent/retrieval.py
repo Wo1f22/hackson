@@ -51,6 +51,7 @@ class HybridRetriever:
         self.connection = sqlite3.connect(":memory:", check_same_thread=False)
         self.products: dict[str, dict[str, Any]] = {}
         self.brands: set[str] = set()
+        self.last_diagnostics: dict[str, Any] = {}
         self._build_index()
 
     def _build_index(self) -> None:
@@ -109,6 +110,8 @@ class HybridRetriever:
             budget = f"{base}-{base + 24}"
         else:
             budget = "unknown"
+        feature_terms = terms(flatten(product.get("features")), 8)
+        feature = " ".join(feature_terms[:2]) if feature_terms else "unknown"
         return {
             "category": category,
             "material": material,
@@ -120,6 +123,7 @@ class HybridRetriever:
                 (word for word in ("running", "hiking", "winter", "outdoor", "gym", "work", "wedding") if word in lowered),
                 "unknown",
             ),
+            "feature": feature,
         }
 
     def search(
@@ -129,7 +133,7 @@ class HybridRetriever:
         user_profile: dict[str, Any],
         route: str,
         limit: int = 200,
-        popularity_weight: float = 0.0,
+        popularity_tiebreak: bool = False,
     ) -> tuple[list[str], dict[str, float]]:
         positive = [
             item for item in active_constraints
@@ -152,16 +156,25 @@ class HybridRetriever:
             routes.append(" ".join(category_values + [str(tag) for tag in profile_tags]))
 
         fused: dict[str, float] = defaultdict(float)
+        route_top1s: list[str] = []
         for route_text in dict.fromkeys(text for text in routes if text.strip()):
             ranked = self._fts(route_text, max(limit, 300), operator="OR")
+            if ranked:
+                route_top1s.append(ranked[0])
             for rank, parent_asin in enumerate(ranked, start=1):
                 fused[parent_asin] += 1.0 / (55.0 + rank)
             # The AND route has high precision for long constraints copied from
             # catalog features, while the OR route preserves recall for paraphrases.
             precise = self._fts(route_text, max(80, limit // 2), operator="AND")
+            if precise:
+                route_top1s.append(precise[0])
             for rank, parent_asin in enumerate(precise, start=1):
                 fused[parent_asin] += 1.35 / (40.0 + rank)
         if not fused:
+            self.last_diagnostics = {
+                "route_top1s": [], "route_top1_disagreement": False,
+                "hard_constraint_conflict": bool(positive),
+            }
             return [], {}
 
         reranked: list[tuple[float, str]] = []
@@ -171,13 +184,56 @@ class HybridRetriever:
             score += self._constraint_score(product, active_constraints)
             score += self._lexical_score(product, message, category_values, constraint_values)
             score += min(float(product["average_rating"]) / 5.0, 1.0) * 0.015
-            popularity = self._popularity_score(product["rating_number"])
-            score += popularity * (0.01 + max(0.0, popularity_weight))
             reranked.append((score, parent_asin))
         reranked.sort(key=lambda item: (-item[0], item[1]))
+        if popularity_tiebreak:
+            reranked = self._popularity_tiebreak(reranked)
         ids = [parent_asin for _, parent_asin in reranked[:limit]]
-        scores = {parent_asin: score for score, parent_asin in reranked[:limit]}
+        scores = {
+            parent_asin: score + (
+                0.005 * self._popularity_score(self.products[parent_asin]["rating_number"])
+                if popularity_tiebreak else 0.0
+            )
+            for score, parent_asin in reranked[:limit]
+        }
+        hard_constraints = [
+            item for item in active_constraints
+            if item.get("active", True) and item.get("polarity") == "must"
+        ]
+        hard_conflict = bool(hard_constraints) and not any(
+            all(self._matches_constraint(self.products[parent_asin], item) for item in hard_constraints)
+            for parent_asin in ids[:50]
+        )
+        self.last_diagnostics = {
+            "route_top1s": route_top1s,
+            "route_top1_disagreement": len(set(route_top1s)) > 1,
+            "hard_constraint_conflict": hard_conflict,
+            "popularity_tiebreak": popularity_tiebreak,
+        }
         return ids, scores
+
+    def _popularity_tiebreak(
+        self,
+        reranked: list[tuple[float, str]],
+        epsilon: float = 0.02,
+    ) -> list[tuple[float, str]]:
+        """Use log popularity only inside a narrow semantic-score tie group."""
+        output: list[tuple[float, str]] = []
+        index = 0
+        while index < len(reranked):
+            anchor = reranked[index][0]
+            end = index + 1
+            while end < len(reranked) and anchor - reranked[end][0] <= epsilon:
+                end += 1
+            group = reranked[index:end]
+            group.sort(key=lambda item: (
+                -self._popularity_score(self.products[item[1]]["rating_number"]),
+                -item[0],
+                item[1],
+            ))
+            output.extend(group)
+            index = end
+        return output
 
     @staticmethod
     def _popularity_score(rating_number: object) -> float:
@@ -186,6 +242,24 @@ class HybridRetriever:
         except (TypeError, ValueError):
             value = 0.0
         return min(math.log1p(value) / 12.0, 1.0)
+
+    @staticmethod
+    def _matches_constraint(product: dict[str, Any], item: dict[str, Any]) -> bool:
+        value = str(item.get("value", "")).lower().strip()
+        if not value:
+            return True
+        if item.get("attribute") == "budget":
+            try:
+                return float(product.get("price")) <= float(value)
+            except (TypeError, ValueError):
+                return False
+        document = normalized_phrase(str(product.get("text", "")))
+        normalized_value = normalized_phrase(value)
+        if normalized_value and normalized_value in document:
+            return True
+        value_terms = set(terms(value))
+        document_terms = set(terms(str(product.get("text", "")), 500))
+        return bool(value_terms) and len(value_terms & document_terms) / len(value_terms) >= 0.8
 
     def _fts(self, text: str, limit: int, operator: str = "OR") -> list[str]:
         query_terms = terms(text, 18 if operator == "AND" else 60)

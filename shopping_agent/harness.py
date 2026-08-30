@@ -6,6 +6,7 @@ from typing_extensions import TypedDict
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
+from shopping_agent.config import HarnessFeatures
 from shopping_agent.intent import IntentAnalyzer
 from shopping_agent.policy import ValueOfInformationPolicy
 from shopping_agent.retrieval import HybridRetriever
@@ -28,10 +29,14 @@ class ShoppingState(TypedDict, total=False):
     decision: dict[str, Any]
     candidate_ids: list[str]
     candidate_scores: dict[str, float]
+    retrieval_diagnostics: dict[str, Any]
+    state_change: dict[str, Any]
     question_utilities: dict[str, float]
     ask_attribute: str | None
     assistant_message: str
     recommendations: list[dict[str, str]]
+    recommendation_width: int
+    shortlist_exit_reason: str | None
     usage: dict[str, int]
 
 
@@ -39,6 +44,7 @@ class ShoppingAgentHarness:
     """Scoring-aligned, checkpointed control plane for one shopping agent."""
 
     def __init__(self, catalog_path: str) -> None:
+        self.features = HarnessFeatures.from_environment()
         self.retriever = HybridRetriever(catalog_path)
         self.intent_analyzer = IntentAnalyzer(self.retriever.brands)
         self.question_policy = ValueOfInformationPolicy(self.retriever)
@@ -85,10 +91,14 @@ class ShoppingAgentHarness:
             "decision": {},
             "candidate_ids": [],
             "candidate_scores": {},
+            "retrieval_diagnostics": {},
+            "state_change": {},
             "question_utilities": {},
             "ask_attribute": None,
             "assistant_message": "",
             "recommendations": [],
+            "recommendation_width": 0,
+            "shortlist_exit_reason": None,
             "usage": {"prompt_tokens": 0, "completion_tokens": 0},
         }
 
@@ -102,12 +112,16 @@ class ShoppingAgentHarness:
         )
         return {"decision": decision.model_dump(), "usage": usage}
 
-    @staticmethod
-    def _update_memory(state: ShoppingState) -> dict[str, Any]:
+    def _update_memory(self, state: ShoppingState) -> dict[str, Any]:
         decision = dict(state["decision"])
         active = [dict(item) for item in state.get("active_constraints") or []]
         superseded = [dict(item) for item in state.get("superseded_constraints") or []]
         remove_attributes = set(decision.get("remove_attributes") or [])
+        old_category_scopes = {
+            str(item.get("value", "")).lower()
+            for item in active
+            if item.get("attribute") == "category" and item.get("active", True)
+        }
         new_no_preference = list(decision.get("no_preference") or [])
         no_preference = list(dict.fromkeys([
             *(state.get("no_preference") or []),
@@ -123,9 +137,21 @@ class ShoppingAgentHarness:
         # evidence already supplied for that attribute. A plain "no preference"
         # still retires any stale constraint as before.
         remove_attributes.update(set(new_no_preference) - exhausted_attributes)
+        new_constraint_attributes = {
+            str(item.get("attribute")) for item in decision.get("constraints") or []
+        }
+        no_preference = [
+            attribute for attribute in no_preference
+            if attribute not in new_constraint_attributes
+        ]
         still_active: list[dict[str, Any]] = []
         for item in active:
-            if item.get("attribute") in remove_attributes:
+            scoped_category_switch = (
+                self.features.override_recovery
+                and "category" in remove_attributes
+                and str(item.get("category_scope", "")).lower() in old_category_scopes
+            )
+            if item.get("attribute") in remove_attributes or scoped_category_switch:
                 item["active"] = False
                 item["superseded_turn"] = int(state["turn"])
                 superseded.append(item)
@@ -139,19 +165,40 @@ class ShoppingAgentHarness:
             item["active"] = True
             attribute = str(item.get("attribute"))
             value = str(item.get("value", "")).lower()
+            current_category = next(
+                (
+                    str(existing.get("value", "")).lower()
+                    for existing in reversed(active)
+                    if existing.get("attribute") == "category"
+                ),
+                None,
+            )
+            item["category_scope"] = (
+                value if attribute == "category"
+                else item.get("category_scope") or current_category
+            )
             kept: list[dict[str, Any]] = []
             for old in active:
                 same_attribute = old.get("attribute") == attribute
                 same_value = str(old.get("value", "")).lower() == value
                 if same_attribute and same_value:
-                    continue
-                if same_attribute and item.get("polarity") == "must" and old.get("polarity") == "must":
                     old["active"] = False
                     old["superseded_turn"] = int(state["turn"])
                     superseded.append(old)
-                else:
-                    kept.append(old)
+                    continue
+                kept.append(old)
             active = kept + [item]
+
+        new_categories = {
+            str(item.get("value", "")).lower()
+            for item in active
+            if item.get("attribute") == "category" and item.get("active", True)
+        }
+        category_changed = bool(old_category_scopes and new_categories != old_category_scopes)
+        override_detected = decision.get("intent") == "intent_override"
+        asked_attributes = list(state.get("asked_attributes") or [])
+        if self.features.override_recovery and (override_detected or category_changed):
+            asked_attributes = [item for item in asked_attributes if item not in remove_attributes]
 
         history = [*(state.get("history") or []), {
             "turn": int(state["turn"]),
@@ -177,6 +224,17 @@ class ShoppingAgentHarness:
             "history": history,
             "intent_history": intent_history,
             "user_portrait": portrait,
+            "asked_attributes": asked_attributes,
+            "state_change": {
+                "override": override_detected,
+                "category_changed": category_changed,
+                "removed_attributes": sorted(remove_attributes),
+            },
+            **({
+                "candidate_ids": [],
+                "candidate_scores": {},
+                "recommendations": [],
+            } if self.features.override_recovery and (override_detected or category_changed) else {}),
         }
 
     def _retrieve(self, state: ShoppingState) -> dict[str, Any]:
@@ -187,43 +245,35 @@ class ShoppingAgentHarness:
             user_profile=dict(state.get("user_profile") or {}),
             route=str(decision.get("route", "browsing")),
             limit=max(200, int(state.get("top_k", 10)) * 20),
-            popularity_weight=self._popularity_weight(state),
+            popularity_tiebreak=self.features.popularity_tiebreak,
         )
-        return {"candidate_ids": candidate_ids, "candidate_scores": scores}
-
-    def _popularity_weight(self, state: ShoppingState) -> float:
-        """Keep ambiguous pre-override routes neutral; calibrate after intent is explicit."""
-        if any(
-            item.get("intent") == "intent_override"
-            for item in state.get("intent_history") or []
-        ):
-            return 8.0
-        return 4.0 if self._question_prior_profile(state) == "structured" else 0.0
+        return {
+            "candidate_ids": candidate_ids,
+            "candidate_scores": scores,
+            "retrieval_diagnostics": dict(self.retriever.last_diagnostics),
+        }
 
     def _plan_question(self, state: ShoppingState) -> dict[str, Any]:
         decision = state["decision"]
         intent = str(decision.get("intent", "unknown"))
-        override_attributes = [
-            str(item.get("attribute"))
-            for item in decision.get("constraints") or []
-            if item.get("attribute") not in {None, "category", "other"}
-            and item.get("polarity") in {"must", "prefer"}
-            and item.get("attribute") not in set(state.get("no_preference") or [])
-        ]
-        if intent == "intent_override" and override_attributes and int(state["turn"]) < 10:
-            # A changed intent invalidates the information value of old questions.
-            # Ask once more about the newly changed facet to expose additional
-            # constraints that share that attribute (e.g. cotton + cotton blend).
-            attribute = override_attributes[0]
-            utilities = {attribute: 2.0}
-        else:
+        if self.features.adaptive_question:
             attribute, utilities = self.question_policy.choose(
                 candidate_ids=list(state.get("candidate_ids") or []),
                 asked_attributes=list(state.get("asked_attributes") or []),
                 no_preference=list(state.get("no_preference") or []),
                 turn=int(state["turn"]),
                 intent=intent,
-                prior_profile=self._question_prior_profile(state),
+                active_attributes=[
+                    str(item.get("attribute"))
+                    for item in state.get("active_constraints") or []
+                    if item.get("active", True)
+                ],
+            )
+        else:
+            attribute, utilities = self.question_policy.choose_legacy(
+                asked_attributes=list(state.get("asked_attributes") or []),
+                no_preference=list(state.get("no_preference") or []),
+                turn=int(state["turn"]),
             )
         asked = list(state.get("asked_attributes") or [])
         if attribute and attribute not in asked:
@@ -252,7 +302,7 @@ class ShoppingAgentHarness:
     def _compose(self, state: ShoppingState) -> dict[str, Any]:
         candidate_ids = list(state.get("candidate_ids") or [])
         top_k = max(1, min(int(state.get("top_k", 10)), 10))
-        width = self._recommendation_width(int(state.get("turn", 1)), top_k)
+        width, exit_reason = self._recommendation_width(state, top_k)
         recommendations = [{"parent_asin": parent_asin} for parent_asin in candidate_ids[:width]]
         intent = str(state["decision"].get("intent", "unknown"))
         message = self.question_policy.message(state.get("ask_attribute"), intent, len(candidate_ids))
@@ -261,15 +311,42 @@ class ShoppingAgentHarness:
             "role": "assistant",
             "content": message,
             "ask_attribute": state.get("ask_attribute"),
-            "recommended_ids": candidate_ids[:top_k],
+            "recommended_ids": candidate_ids[:width],
         }]
-        return {"assistant_message": message, "recommendations": recommendations, "history": history}
+        return {
+            "assistant_message": message,
+            "recommendations": recommendations,
+            "history": history,
+            "recommendation_width": width,
+            "shortlist_exit_reason": exit_reason,
+        }
 
-    @staticmethod
-    def _recommendation_width(turn: int, top_k: int) -> int:
-        """Expand the shortlist as evidence accumulates, then restore full recall."""
+    def _recommendation_width(self, state: ShoppingState, top_k: int) -> tuple[int, str | None]:
+        """Apply the staged shortlist with explicit recall-preserving exits."""
+        if not self.features.shortlist:
+            return top_k, "shortlist_disabled"
+        turn = int(state.get("turn", 1))
         staged_width = {1: 1, 2: 1, 3: 1, 4: 2, 5: 4}.get(turn, top_k)
-        return max(1, min(top_k, staged_width))
+        diagnostics = dict(state.get("retrieval_diagnostics") or {})
+        change = dict(state.get("state_change") or {})
+        decision = dict(state.get("decision") or {})
+        if self.features.override_recovery and (change.get("override") or change.get("category_changed")):
+            return top_k, "intent_or_category_change"
+        if diagnostics.get("hard_constraint_conflict"):
+            return top_k, "hard_constraint_conflict"
+        if diagnostics.get("route_top1_disagreement"):
+            return top_k, "route_top1_disagreement"
+        if decision.get("no_preference"):
+            return top_k, "no_more_preference"
+        current_top = next(iter(state.get("candidate_ids") or []), None)
+        prior_top = [
+            (item.get("recommended_ids") or [None])[0]
+            for item in state.get("history") or []
+            if item.get("role") == "assistant" and item.get("recommended_ids")
+        ][-2:]
+        if current_top and len(prior_top) == 2 and all(item == current_top for item in prior_top):
+            return top_k, "repeated_top1_miss"
+        return max(1, min(top_k, staged_width)), None
 
     def reset(self, session_id: str, user_profile: dict[str, Any]) -> None:
         config = {"configurable": {"thread_id": session_id}}

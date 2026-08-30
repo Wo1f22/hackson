@@ -96,6 +96,18 @@ $env:SHOPPING_LLM_MODE='auto'
 配置 `origin` 后加 `--push`。finish 会再次运行单元测试和完整评测、更新文档、
 创建 commit 和不可变标签。门禁失败的版本标记为 rejected，但仍然提交保存。
 
+若预先注册的泛化实验明确要求用未消费动态集的配对置信区间作最终门禁，可在仍然
+运行并保存公开集回归的同时指定：
+
+```powershell
+.\.venv\Scripts\python.exe scripts\iteration.py finish --iteration NNN `
+  --baseline <最近-accepted-公开集结果> `
+  --decision-report experiments\results\<paired-generalization-gate>.json
+```
+
+`--decision-report` 不跳过单元测试、公开集评测或旧门禁；它只明确哪一份已生成的
+门禁报告拥有本轮决策权。两份报告都必须提交，避免掩盖公开集回退。
+
 ## 分支规则
 
 ```text

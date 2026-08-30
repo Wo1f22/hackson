@@ -229,6 +229,7 @@ def finish_iteration(args: argparse.Namespace) -> int:
 
     result_path = RESULT_DIR / f"iter-{label}.json"
     gate_path = RESULT_DIR / f"iter-{label}-gate.json"
+    decision_gate_path = gate_path
     decision = "rejected"
 
     if tests.returncode == 0:
@@ -266,13 +267,20 @@ def finish_iteration(args: argparse.Namespace) -> int:
                 gate_command.append("--allow-equal")
             gate = run(gate_command, check=False)
             decision = "accepted" if gate.returncode == 0 else "rejected"
+            if args.decision_report:
+                external_gate_path = Path(args.decision_report).resolve()
+                if not external_gate_path.exists():
+                    raise SystemExit(f"Missing decision report: {external_gate_path}")
+                external_gate = load_json(external_gate_path)
+                decision = "accepted" if external_gate.get("accepted") is True else "rejected"
+                decision_gate_path = external_gate_path
 
     append_finalization(
         document,
         label=label,
         decision=decision,
         result_path=result_path if result_path.exists() else None,
-        gate_path=gate_path if gate_path.exists() else None,
+        gate_path=decision_gate_path if decision_gate_path.exists() else None,
         tests_returncode=tests.returncode,
     )
 
@@ -302,7 +310,8 @@ def finish_iteration(args: argparse.Namespace) -> int:
         "tag": tag,
         "pushed": pushed,
         "result": str(result_path) if result_path.exists() else None,
-        "gate": str(gate_path) if gate_path.exists() else None,
+        "gate": str(decision_gate_path) if decision_gate_path.exists() else None,
+        "legacy_public_gate": str(gate_path) if gate_path.exists() else None,
         "test_log": str(test_log),
     }, indent=2))
     return 0 if decision == "accepted" else 2
@@ -340,6 +349,10 @@ def build_parser() -> argparse.ArgumentParser:
     finish_parser.add_argument("--allow-equal", action="store_true")
     finish_parser.add_argument("--message")
     finish_parser.add_argument("--push", action="store_true")
+    finish_parser.add_argument(
+        "--decision-report",
+        help="Use a precomputed gate as decision authority while still recording the public gate.",
+    )
     finish_parser.set_defaults(handler=finish_iteration)
 
     status_parser = subparsers.add_parser("status")

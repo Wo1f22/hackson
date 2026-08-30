@@ -273,6 +273,10 @@ def main() -> None:
     parser.add_argument("--seed", default="dynamic-comparison-v2-2026-08-30")
     parser.add_argument("--comparison-size", type=int, default=900)
     parser.add_argument("--stress-size", type=int, default=400)
+    parser.add_argument("--comparison-name", default="comparison_v2")
+    parser.add_argument("--stress-name", default="stress_v2")
+    parser.add_argument("--manifest-name", default="dynamic_v2_manifest.json")
+    parser.add_argument("--exclude-dataset", action="append", default=[])
     args = parser.parse_args()
 
     catalog_path = Path(args.catalog).resolve()
@@ -282,18 +286,32 @@ def main() -> None:
         str(row["ground_truth"]["parent_asin"])
         for row in load_jsonl(public_path)
     }
-    candidates = _load_candidates(catalog_path, public_targets, args.seed)
+    excluded_targets = set(public_targets)
+    excluded_datasets: list[dict[str, Any]] = []
+    for excluded_path in args.exclude_dataset:
+        resolved_excluded_path = Path(excluded_path).resolve()
+        excluded_rows = load_jsonl(resolved_excluded_path)
+        excluded_targets.update(
+            str(row["ground_truth"]["parent_asin"])
+            for row in excluded_rows
+        )
+        excluded_datasets.append({
+            "path": str(resolved_excluded_path.relative_to(ROOT)),
+            "sha256": sha256_file(resolved_excluded_path),
+            "sample_count": len(excluded_rows),
+        })
+    candidates = _load_candidates(catalog_path, excluded_targets, args.seed)
     used: set[str] = set()
     comparison = generate_set(
-        candidates, args.comparison_size, OFFICIAL_MIX, "comparison_v2",
+        candidates, args.comparison_size, OFFICIAL_MIX, args.comparison_name,
         f"{args.seed}:comparison", used, False,
     )
     stress = generate_set(
-        candidates, args.stress_size, BALANCED_MIX, "stress_v2",
+        candidates, args.stress_size, BALANCED_MIX, args.stress_name,
         f"{args.seed}:stress", used, True,
     )
-    comparison_path = output_dir / "comparison_v2.jsonl"
-    stress_path = output_dir / "stress_v2.jsonl"
+    comparison_path = output_dir / f"{args.comparison_name}.jsonl"
+    stress_path = output_dir / f"{args.stress_name}.jsonl"
     write_jsonl(comparison_path, comparison)
     write_jsonl(stress_path, stress)
     manifest = {
@@ -303,14 +321,15 @@ def main() -> None:
         "public_set_sha256": sha256_file(public_path),
         "public_target_overlap": 0,
         "cross_set_target_overlap": 0,
+        "excluded_datasets": excluded_datasets,
         "datasets": {
-            "comparison_v2": {
+            args.comparison_name: {
                 "path": str(comparison_path.relative_to(ROOT)),
                 "sha256": sha256_file(comparison_path),
                 "sample_count": len(comparison),
                 "scenario_counts": dict(Counter(item["scenario_type"] for item in comparison)),
             },
-            "stress_v2": {
+            args.stress_name: {
                 "path": str(stress_path.relative_to(ROOT)),
                 "sha256": sha256_file(stress_path),
                 "sample_count": len(stress),
@@ -318,7 +337,7 @@ def main() -> None:
             },
         },
     }
-    manifest_path = output_dir / "dynamic_v2_manifest.json"
+    manifest_path = output_dir / args.manifest_name
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
 

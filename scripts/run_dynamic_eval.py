@@ -26,6 +26,7 @@ def main() -> None:
     parser.add_argument("--trace")
     parser.add_argument("--mode", choices=("off", "auto", "always"), default="off")
     parser.add_argument("--ablation", default=os.getenv("SHOPPING_ABLATION", "current"))
+    parser.add_argument("--limit", type=int)
     args = parser.parse_args()
 
     dataset_path = Path(args.dataset).resolve()
@@ -38,6 +39,8 @@ def main() -> None:
     os.environ["SHOPPING_ABLATION"] = args.ablation
 
     samples = load_dynamic(dataset_path)
+    if args.limit is not None:
+        samples = samples[:max(0, args.limit)]
     catalog_ids, _, _ = catalog_index(catalog_path)
     started_at = datetime.now(timezone.utc)
     started_clock = time.perf_counter()
@@ -52,6 +55,7 @@ def main() -> None:
         "git_dirty": bool(git_value("status", "--porcelain")),
         "llm_mode": args.mode,
         "ablation": args.ablation,
+        "sample_limit": args.limit,
         "dataset": str(dataset_path),
         "dataset_sha256": sha256_file(dataset_path),
         "catalog": str(catalog_path),

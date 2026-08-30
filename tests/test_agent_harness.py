@@ -126,6 +126,52 @@ class IntentAnalyzerTest(unittest.TestCase):
         self.assertFalse(any(item.attribute == "brand" for item in template.constraints))
         self.assertFalse(any(item.attribute == "brand" for item in boundary.constraints))
 
+    def test_override_removes_only_replaced_attribute(self) -> None:
+        analyzer = IntentAnalyzer(["Example"])
+        decision, _ = analyzer.analyze(
+            message="Please update that preference from canvas to leather.",
+            turn=3,
+            active_constraints=[
+                {"attribute": "category", "value": "shoes", "polarity": "must", "active": True},
+                {"attribute": "material", "value": "canvas", "polarity": "prefer", "active": True},
+                {"attribute": "color", "value": "black", "polarity": "prefer", "active": True},
+            ],
+            history=[],
+            user_profile={},
+        )
+        self.assertEqual(decision.intent, "intent_override")
+        self.assertEqual(decision.remove_attributes, ["material"])
+        self.assertTrue(any(item.attribute == "material" and item.value == "leather" for item in decision.constraints))
+
+    def test_dynamic_category_templates_are_parsed(self) -> None:
+        analyzer = IntentAnalyzer([])
+        messages = (
+            "Help me find running shoes. I'm still exploring.",
+            "I'm comparing running shoes options. I have not decided.",
+            "Could you recommend running shoes? I'm still exploring.",
+            "Show me suitable running shoes. I'm still exploring.",
+            "I need to buy running shoes. I'm still exploring.",
+        )
+        for message in messages:
+            with self.subTest(message=message):
+                decision, _ = analyzer.analyze(message, 1, [], [], {})
+                categories = [item.value for item in decision.constraints if item.attribute == "category"]
+                self.assertEqual(categories, ["running shoes"])
+
+    def test_typed_constraints_preserve_polarity(self) -> None:
+        analyzer = IntentAnalyzer([])
+        decision, _ = analyzer.analyze(
+            "Please prioritize material: leather (required); color: avoid white; style: casual.",
+            2,
+            [],
+            [],
+            {},
+        )
+        values = {(item.attribute, item.value, item.polarity) for item in decision.constraints}
+        self.assertIn(("material", "leather", "must"), values)
+        self.assertIn(("color", "white", "dislike"), values)
+        self.assertIn(("style", "casual", "prefer"), values)
+
 
 class RetrievalConstraintTest(unittest.TestCase):
     def test_exact_multiword_constraint_outranks_partial_token_collision(self) -> None:
@@ -169,6 +215,17 @@ class RetrievalConstraintTest(unittest.TestCase):
         )
         self.assertEqual(HybridRetriever._popularity_score(10**12), 1.0)
 
+    def test_popularity_only_reorders_semantic_ties(self) -> None:
+        retriever = HybridRetriever.__new__(HybridRetriever)
+        retriever.products = {
+            "LOW": {"rating_number": 1},
+            "HIGH": {"rating_number": 100000},
+        }
+        separated = retriever._popularity_tiebreak([(1.0, "LOW"), (0.9, "HIGH")])
+        tied = retriever._popularity_tiebreak([(1.0, "LOW"), (0.99, "HIGH")])
+        self.assertEqual([item[1] for item in separated], ["LOW", "HIGH"])
+        self.assertEqual([item[1] for item in tied], ["HIGH", "LOW"])
+
 
 class QuestionRoutingTest(unittest.TestCase):
     class StubRetriever:
@@ -177,7 +234,7 @@ class QuestionRoutingTest(unittest.TestCase):
                 return {"cotton": 50, "leather": 50}
             return {"unknown": len(candidate_ids)}
 
-    def test_structured_profile_changes_high_entropy_question(self) -> None:
+    def test_adaptive_question_uses_candidate_split_not_fixed_prior(self) -> None:
         policy = ValueOfInformationPolicy(self.StubRetriever())
         arguments = {
             "candidate_ids": [str(index) for index in range(100)],
@@ -190,7 +247,7 @@ class QuestionRoutingTest(unittest.TestCase):
         legacy, _ = policy.choose(**arguments, prior_profile="legacy")
         structured, _ = policy.choose(**arguments, prior_profile="structured")
 
-        self.assertEqual(legacy, "feature")
+        self.assertEqual(legacy, "material")
         self.assertEqual(structured, "material")
 
     def test_ambiguous_or_overridden_session_uses_legacy_profile(self) -> None:
@@ -230,7 +287,9 @@ class QuestionRoutingTest(unittest.TestCase):
 class HarnessTest(unittest.TestCase):
     def setUp(self) -> None:
         self.previous_mode = os.environ.get("SHOPPING_LLM_MODE")
+        self.previous_ablation = os.environ.get("SHOPPING_ABLATION")
         os.environ["SHOPPING_LLM_MODE"] = "off"
+        os.environ["SHOPPING_ABLATION"] = "B4"
         self.directory = tempfile.TemporaryDirectory()
         self.catalog_path = Path(self.directory.name) / "catalog.jsonl"
         write_catalog(self.catalog_path)
@@ -242,6 +301,10 @@ class HarnessTest(unittest.TestCase):
             os.environ.pop("SHOPPING_LLM_MODE", None)
         else:
             os.environ["SHOPPING_LLM_MODE"] = self.previous_mode
+        if self.previous_ablation is None:
+            os.environ.pop("SHOPPING_ABLATION", None)
+        else:
+            os.environ["SHOPPING_ABLATION"] = self.previous_ablation
 
     def test_recommends_each_turn_and_persists_memory(self) -> None:
         self.harness.reset("session-1", {"preference_tags": ["comfort"]})
@@ -277,7 +340,8 @@ class HarnessTest(unittest.TestCase):
         superseded_values = {item["value"].lower() for item in snapshot["superseded_constraints"]}
         self.assertIn("cotton", active_values)
         self.assertIn("leather", superseded_values)
-        self.assertEqual(response["ask_attribute"], "material")
+        self.assertNotEqual(response["ask_attribute"], "material")
+        self.assertEqual(snapshot["shortlist_exit_reason"], "intent_or_category_change")
 
     def test_boundary_prevents_reasking_attribute(self) -> None:
         self.harness.reset("session-3", {})
@@ -338,31 +402,54 @@ class HarnessTest(unittest.TestCase):
 
     def test_progressive_shortlist_expands_and_respects_top_k(self) -> None:
         widths = [
-            ShoppingAgentHarness._recommendation_width(turn, 10)
+            self.harness._recommendation_width({
+                "turn": turn,
+                "candidate_ids": ["SHOE1", "SHOE2"],
+                "history": [],
+                "decision": {},
+                "state_change": {},
+                "retrieval_diagnostics": {},
+            }, 10)[0]
             for turn in range(1, 8)
         ]
 
         self.assertEqual(widths, [1, 1, 1, 2, 4, 10, 10])
         self.assertEqual(widths, sorted(widths))
-        self.assertEqual(ShoppingAgentHarness._recommendation_width(5, 3), 3)
+        self.assertEqual(self.harness._recommendation_width({
+            "turn": 5,
+            "candidate_ids": ["SHOE1"],
+            "history": [],
+            "decision": {},
+            "state_change": {},
+            "retrieval_diagnostics": {},
+        }, 3)[0], 3)
 
-    def test_popularity_prior_is_disabled_for_ambiguous_and_override_routes(self) -> None:
-        explicit = {
-            "history": [{"role": "user", "content": "I'm looking for shoes, but I'm still exploring."}],
-            "intent_history": [{"intent": "browsing"}],
+    def test_shortlist_safety_exits_expand_to_top10(self) -> None:
+        base = {
+            "turn": 1,
+            "candidate_ids": ["SHOE1", "SHOE2"],
+            "history": [],
+            "decision": {},
+            "state_change": {},
         }
-        ambiguous = {
-            "history": [{"role": "user", "content": "I'm looking for shoes. Button closure"}],
-            "intent_history": [{"intent": "browsing"}],
-        }
-        overridden = {
-            **explicit,
-            "intent_history": [{"intent": "browsing"}, {"intent": "intent_override"}],
-        }
+        width, reason = self.harness._recommendation_width({
+            **base,
+            "retrieval_diagnostics": {"route_top1_disagreement": True},
+        }, 10)
+        self.assertEqual(width, 10)
+        self.assertEqual(reason, "route_top1_disagreement")
 
-        self.assertEqual(self.harness._popularity_weight(explicit), 4.0)
-        self.assertEqual(self.harness._popularity_weight(ambiguous), 0.0)
-        self.assertEqual(self.harness._popularity_weight(overridden), 8.0)
+    def test_constraints_capture_category_scope(self) -> None:
+        self.harness.reset("session-scope", {})
+        self.harness.respond(
+            "session-scope",
+            "Help me find running shoes. material: leather (required).",
+            1,
+            10,
+        )
+        snapshot = self.harness.inspect_session("session-scope")
+        material = next(item for item in snapshot["active_constraints"] if item["attribute"] == "material")
+        self.assertEqual(material["category_scope"], "running shoes")
 
 
 if __name__ == "__main__":

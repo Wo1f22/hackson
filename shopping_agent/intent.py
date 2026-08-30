@@ -19,12 +19,15 @@ COLORS = (
 )
 OVERRIDE_MARKERS = (
     "actually", "instead", "changed my mind", "change my mind", "rather than",
-    "ignore my earlier", "forget my earlier", "what i need is",
+    "ignore my earlier", "forget my earlier", "what i need is", "what i need now is",
+    "replace ", "update that preference", "switch from", "new direction",
 )
 BOUNDARY_PATTERNS = (
     r"(?:do not|don't|dont) have (?:an? |any )?(?:additional )?preference for (?P<attribute>[a-z_]+)",
     r"no preference for (?P<attribute>[a-z_]+)",
+    r"no preference (?:on|about) (?P<attribute>[a-z_]+)",
     r"(?P<attribute>brand|color|material|style|size) (?:does not|doesn't|doesnt) matter",
+    r"(?:do not|don't|dont) care about (?P<attribute>[a-z_]+)",
 )
 ALLOWED_ATTRIBUTES = {
     "category", "material", "color", "size", "style", "brand", "budget",
@@ -136,13 +139,20 @@ class IntentAnalyzer:
 
         constraints: list[ConstraintDelta] = []
         seen: set[tuple[str, str]] = set()
-        category_match = re.search(
-            r"(?:looking for|shopping for|searching for|need|want)\s+"
-            r"(?:an?\s+|some\s+)?(?P<value>.+?)(?=\.|,|\s+but\b|\s+with\b|$)",
-            message,
-            re.IGNORECASE,
+        category_match = None
+        category_patterns = (
+            r"(?:looking for|shopping for|searching for|need to buy|need|want)\s+"
+            r"(?:an?\s+|some\s+)?(?P<value>.+?)(?=\.|\?|,|;|\s+but\b|\s+with\b|\s+now\b|$)",
+            r"(?:help me find|show me(?: suitable)?|could you recommend|recommend)\s+"
+            r"(?:an?\s+|some\s+)?(?P<value>.+?)(?=\.|\?|,|;|\s+but\b|\s+with\b|$)",
+            r"(?:i(?:'m| am)\s+)?(?:comparing|compare)\s+"
+            r"(?P<value>.+?)(?=\s+options\b|\.|\?|,|;|$)",
         )
-        if category_match and "what i need is" not in lowered:
+        for pattern in category_patterns:
+            category_match = re.search(pattern, message, re.IGNORECASE)
+            if category_match:
+                break
+        if category_match and (not is_override or "switch from" in lowered):
             value = _clean(category_match.group("value"))
             if value and len(value.split()) <= 12:
                 self._append_constraint(
@@ -150,17 +160,69 @@ class IntentAnalyzer:
                     category_match.group(0),
                 )
 
+        typed_matches = list(re.finditer(
+            r"\b(?P<attribute>material|color|size|style|brand|budget|feature|use[ _]case)\s*:\s*"
+            r"(?P<value>[^;.]+)",
+            message,
+            re.IGNORECASE,
+        ))
+        for typed in typed_matches:
+            attribute = typed.group("attribute").lower().replace(" ", "_")
+            raw_value = _clean(typed.group("value"))
+            clause_start = max(
+                message.rfind(";", 0, typed.start()),
+                message.rfind(".", 0, typed.start()),
+            )
+            local_context = message[clause_start + 1:typed.end()].lower()
+            required = bool(re.search(
+                r"\(required\)|\b(?:must|prioritize|required|non-negotiable)\b",
+                local_context,
+                re.I,
+            ))
+            value = _clean(re.sub(r"\(required\)", "", raw_value, flags=re.I))
+            if re.match(r"(?:avoid|not)\s+", value, re.I):
+                polarity = "dislike"
+                value = _clean(re.sub(r"^(?:avoid|not)\s+", "", value, flags=re.I))
+            elif required:
+                polarity = "must"
+            else:
+                polarity = "prefer"
+            self._append_constraint(
+                constraints, seen, attribute, value, polarity, 0.95, typed.group(0),
+            )
+
         explicit_match = re.search(
-            r"(?:key requirement is|what matters is|what i need is)\s*:\s*(?P<value>.+)$",
+            r"(?:key requirement is|what matters is|what i need(?: now)? is|"
+            r"must (?:include|have)|non-negotiable(?: requirement)? is|please prioritize|"
+            r"my answer is|make this part of the search|the relevant detail is)\s*:?\s*"
+            r"(?P<value>.+)$",
             message,
             re.IGNORECASE,
         )
-        if explicit_match:
+        if explicit_match and not typed_matches:
             value = _clean(explicit_match.group("value"))
+            polarity = "must" if re.search(
+                r"\b(?:key requirement|what matters|what i need|must|non-negotiable|prioritize|required)\b",
+                explicit_match.group(0), re.I,
+            ) else "prefer"
             self._append_constraint(
-                constraints, seen, classify_attribute(value), value, "must", 0.94,
+                constraints, seen, classify_attribute(value), value, polarity, 0.94,
                 explicit_match.group("value"),
             )
+
+        if is_override and not any(item.attribute != "category" for item in constraints):
+            replacement = re.search(
+                r"(?:replace\s+.+?\s+with|instead of\s+.+?,?\s*(?:i need)?|"
+                r"update that preference from\s+.+?\s+to)\s+(?P<value>.+?)(?=\.|;|$)",
+                message,
+                re.IGNORECASE,
+            )
+            if replacement:
+                value = _clean(replacement.group("value"))
+                self._append_constraint(
+                    constraints, seen, classify_attribute(value), value, "must", 0.92,
+                    replacement.group(0),
+                )
 
         for material in MATERIALS:
             if re.search(rf"\b{re.escape(material)}\b", lowered):
@@ -226,11 +288,11 @@ class IntentAnalyzer:
 
         remove_attributes: list[str] = []
         if is_override:
-            remove_attributes = sorted({
-                str(item.get("attribute"))
-                for item in active_constraints
-                if item.get("attribute") != "category"
-            })
+            active_attributes = {
+                str(item.get("attribute")) for item in active_constraints if item.get("active", True)
+            }
+            new_attributes = {item.attribute for item in constraints}
+            remove_attributes = sorted(active_attributes & new_attributes)
 
         query_parts = [
             item.value for item in constraints if item.polarity in {"must", "prefer"}

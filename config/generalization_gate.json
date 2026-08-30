@@ -1,0 +1,22 @@
+{
+  "paired_score": {
+    "confidence": 0.95,
+    "bootstrap_iterations": 10000,
+    "minimum_ci_lower": 0.0,
+    "seed": 20260830
+  },
+  "scenario_protection": {
+    "maximum_hit_rate_at_10_drop": 0.01
+  },
+  "engineering": {
+    "minimum_p95_latency_limit_ms": 1000.0,
+    "maximum_p95_latency_ratio": 1.25,
+    "maximum_exception_rate_increase": 0.001,
+    "maximum_token_ratio": 1.0
+  },
+  "selection": {
+    "modules": ["B0", "B1", "B2", "B3", "B4"],
+    "require_nested_ablation": true,
+    "stop_on_first_rejected_increment": true
+  }
+}

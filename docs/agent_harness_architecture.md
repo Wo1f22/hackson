@@ -63,10 +63,11 @@ instead of causing an evaluator miss.
 ## Event-sourced memory
 
 Constraints are not stored as one mutable query string. Each constraint records
-its attribute, value, polarity, confidence, evidence, and source turn. When an
-override is detected, stale events move to `superseded_constraints`; the search is
-rebuilt only from active events. This prevents old preferences from contaminating
-the new intent and provides an inspectable explanation for the demo.
+its attribute, value, polarity, confidence, evidence, source turn, and category
+scope. When an override is detected, only attributes replaced by the latest
+message move to `superseded_constraints`; unrelated constraints remain active.
+The search is rebuilt only from active events. This prevents old preferences from
+contaminating the new intent and provides an inspectable explanation for the demo.
 
 ## Multi-route retrieval
 
@@ -81,25 +82,29 @@ category. Each turn runs complementary routes:
 
 Routes are combined with Reciprocal Rank Fusion. The fused candidates are reranked
 using title/category overlap, hard and soft constraint coverage, negative-constraint
-penalties, budget compatibility, and only a tiny quality prior. Recommendation
+penalties, budget compatibility, and only a tiny rating-quality prior. Global
+popularity is disabled in selected B2; experimental B4 applies
+`log1p(rating_number)` only inside narrow semantic-score tie groups. Recommendation
 scores are internal; the official output contains catalog `parent_asin` values only.
 
 ## Value-of-Information question policy
 
-For each not-yet-asked attribute, the harness estimates:
+For each not-yet-asked attribute, the selected B2 policy estimates:
 
 ```text
-utility(attribute) = normalized_candidate_entropy
-                   * answerability_prior
+utility(attribute) = candidate_coverage
+                   * split_quality
+                   * cardinality_penalty
+                   * answerability
                    * remaining_turn_urgency
-                   * intent_bonus
 ```
 
-The policy asks the attribute with the highest expected candidate-space reduction.
-The free-form `feature` attribute receives a long-tail prior because it can expose
-requirements not covered by fixed facets. After an intent override, the newly
-changed attribute may be asked once again because answers to the old question are
-no longer informative for the new goal.
+The policy asks the attribute with the highest expected candidate-space reduction
+only when its utility exceeds the approximately 0.02 score cost of another round;
+there is no fixed material-first rule. The staged `1/1/1/2/4/10` shortlist expands
+immediately to Top 10 on hard-constraint conflict, route Top-1 disagreement, a
+repeated unproductive Top-1, or an explicit no-more-preference response. Additional
+override/category-switch exits are retained behind the B3 ablation switch.
 
 ## Competition adapter
 
@@ -120,10 +125,11 @@ the harness.
 SHOPPING_LLM_MODE=off|auto|always
 SHOPPING_LLM_MODEL=<model available to the team>
 SHOPPING_LLM_THRESHOLD=0.68
+SHOPPING_ABLATION=B0|B1|B2|B3|B4
 OPENAI_API_KEY=<environment secret>
 ```
 
-The default works offline. Do not commit `.env` or API keys.
+The default ablation is B2 and works offline. Do not commit `.env` or API keys.
 
 ## Validation results
 

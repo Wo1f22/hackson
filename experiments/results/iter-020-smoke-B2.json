@@ -1,0 +1,378 @@
+{
+  "sample_count": 30,
+  "hit_rate_at_10": 0.966667,
+  "mrr": 0.566296,
+  "mttc": 3.6,
+  "efficiency": 0.74,
+  "recommended_technical_score": 0.801222,
+  "reported_token_usage": {
+    "prompt_tokens": 0,
+    "completion_tokens": 0,
+    "total_tokens": 0
+  },
+  "engineering": {
+    "turn_count": 107,
+    "exception_count": 0,
+    "exception_rate": 0.0,
+    "mean_latency_ms": 248.222404,
+    "p95_latency_ms": 373.0824,
+    "scenario_p95_latency_ms": {
+      "boundary": 260.2122,
+      "browsing": 353.06,
+      "buying": 373.4029,
+      "intent_override": 387.4768
+    }
+  },
+  "state_audit": {
+    "category": {
+      "tp": 107,
+      "fp": 0,
+      "fn": 0,
+      "exact": 107,
+      "turns": 107,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "exact_turn_rate": 1.0
+    },
+    "must": {
+      "tp": 72,
+      "fp": 13,
+      "fn": 7,
+      "exact": 89,
+      "turns": 107,
+      "precision": 0.847059,
+      "recall": 0.911392,
+      "f1": 0.878049,
+      "exact_turn_rate": 0.831776
+    },
+    "prefer": {
+      "tp": 51,
+      "fp": 38,
+      "fn": 23,
+      "exact": 68,
+      "turns": 107,
+      "precision": 0.573034,
+      "recall": 0.689189,
+      "f1": 0.625767,
+      "exact_turn_rate": 0.635514
+    },
+    "exclude": {
+      "tp": 26,
+      "fp": 0,
+      "fn": 0,
+      "exact": 107,
+      "turns": 107,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "exact_turn_rate": 1.0
+    },
+    "override": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "exact": 107,
+      "turns": 107,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "exact_turn_rate": 1.0
+    },
+    "no_preference": {
+      "tp": 81,
+      "fp": 0,
+      "fn": 20,
+      "exact": 92,
+      "turns": 107,
+      "precision": 1.0,
+      "recall": 0.80198,
+      "f1": 0.89011,
+      "exact_turn_rate": 0.859813
+    }
+  },
+  "scenario_metrics": {
+    "boundary": {
+      "sample_count": 3,
+      "hit_rate_at_10": 1.0,
+      "mrr": 0.833333,
+      "mttc": 4.666667
+    },
+    "browsing": {
+      "sample_count": 12,
+      "hit_rate_at_10": 0.916667,
+      "mrr": 0.516667,
+      "mttc": 3.75
+    },
+    "buying": {
+      "sample_count": 11,
+      "hit_rate_at_10": 1.0,
+      "mrr": 0.551515,
+      "mttc": 2.454545
+    },
+    "intent_override": {
+      "sample_count": 4,
+      "hit_rate_at_10": 1.0,
+      "mrr": 0.555556,
+      "mttc": 5.5
+    }
+  },
+  "sessions": [
+    {
+      "sample_id": "comparison_v2_0001",
+      "scenario_type": "browsing",
+      "hit": false,
+      "first_hit_turn": null,
+      "best_rank": null,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "sample_id": "comparison_v2_0002",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 1,
+      "best_rank": 4,
+      "reciprocal_rank": 0.25
+    },
+    {
+      "sample_id": "comparison_v2_0003",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 2,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0004",
+      "scenario_type": "boundary",
+      "hit": true,
+      "first_hit_turn": 5,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0005",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 1,
+      "best_rank": 5,
+      "reciprocal_rank": 0.2
+    },
+    {
+      "sample_id": "comparison_v2_0006",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 5,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0007",
+      "scenario_type": "intent_override",
+      "hit": true,
+      "first_hit_turn": 7,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0008",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 4,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0009",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 5,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0010",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 1,
+      "best_rank": 8,
+      "reciprocal_rank": 0.125
+    },
+    {
+      "sample_id": "comparison_v2_0011",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 1,
+      "best_rank": 10,
+      "reciprocal_rank": 0.1
+    },
+    {
+      "sample_id": "comparison_v2_0012",
+      "scenario_type": "intent_override",
+      "hit": true,
+      "first_hit_turn": 6,
+      "best_rank": 9,
+      "reciprocal_rank": 0.1111111111111111
+    },
+    {
+      "sample_id": "comparison_v2_0013",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 1,
+      "best_rank": 4,
+      "reciprocal_rank": 0.25
+    },
+    {
+      "sample_id": "comparison_v2_0014",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 4,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0015",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 5,
+      "best_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "sample_id": "comparison_v2_0016",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 2,
+      "best_rank": 8,
+      "reciprocal_rank": 0.125
+    },
+    {
+      "sample_id": "comparison_v2_0017",
+      "scenario_type": "boundary",
+      "hit": true,
+      "first_hit_turn": 4,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0018",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 1,
+      "best_rank": 10,
+      "reciprocal_rank": 0.1
+    },
+    {
+      "sample_id": "comparison_v2_0019",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 3,
+      "best_rank": 10,
+      "reciprocal_rank": 0.1
+    },
+    {
+      "sample_id": "comparison_v2_0020",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 4,
+      "best_rank": 10,
+      "reciprocal_rank": 0.1
+    },
+    {
+      "sample_id": "comparison_v2_0021",
+      "scenario_type": "intent_override",
+      "hit": true,
+      "first_hit_turn": 3,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0022",
+      "scenario_type": "intent_override",
+      "hit": true,
+      "first_hit_turn": 6,
+      "best_rank": 9,
+      "reciprocal_rank": 0.1111111111111111
+    },
+    {
+      "sample_id": "comparison_v2_0023",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 5,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0024",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 4,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0025",
+      "scenario_type": "boundary",
+      "hit": true,
+      "first_hit_turn": 5,
+      "best_rank": 2,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "sample_id": "comparison_v2_0026",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 2,
+      "best_rank": 4,
+      "reciprocal_rank": 0.25
+    },
+    {
+      "sample_id": "comparison_v2_0027",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 3,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0028",
+      "scenario_type": "browsing",
+      "hit": true,
+      "first_hit_turn": 1,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0029",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 5,
+      "best_rank": 1,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "sample_id": "comparison_v2_0030",
+      "scenario_type": "buying",
+      "hit": true,
+      "first_hit_turn": 1,
+      "best_rank": 6,
+      "reciprocal_rank": 0.16666666666666666
+    }
+  ],
+  "run_metadata": {
+    "started_at_utc": "2026-08-30T05:15:47.632309+00:00",
+    "elapsed_seconds": 45.623815,
+    "git_branch": "iteration/020-modular-generalization-stack",
+    "git_commit": "540dbd9f5a518c3cd0cb4d1d31e020748ad831aa",
+    "git_dirty": true,
+    "llm_mode": "off",
+    "ablation": "B2",
+    "sample_limit": 30,
+    "dataset": "D:\\codex\\hackson\\experiments\\datasets\\comparison_v2.jsonl",
+    "dataset_sha256": "30121422b2d2fbf182f387d90833e733fa66da954c0fedde5660f337a28b6ea7",
+    "catalog": "D:\\codex\\hackson\\data\\catalog.jsonl",
+    "catalog_sha256": "da979b05a68af864cb0dcf9ee6a81c010c7e66a57978ad286c7a2e005fc69a67",
+    "trace": "D:\\codex\\hackson\\experiments\\traces\\iter-020-smoke-B2.jsonl",
+    "trace_sha256": "171d7d33a6876bd1a6677c350e5eb5d0a8bf71a3a1bb15d05b87b18de687e272"
+  }
+}

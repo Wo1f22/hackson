@@ -29,6 +29,7 @@ class ConstraintDelta(BaseModel):
     polarity: Polarity = "prefer"
     confidence: float = Field(default=0.7, ge=0.0, le=1.0)
     evidence: str = Field(default="", max_length=300)
+    category_scope: str | None = Field(default=None, max_length=240)
 
 
 class IntentDecision(BaseModel):

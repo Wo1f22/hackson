@@ -13,6 +13,8 @@ This workspace now contains a scoring-aligned LangGraph 1.2 harness with:
 - a valid Top 10 recommendation on every turn.
 
 See [the architecture and evaluation report](docs/agent_harness_architecture.md).
+The nested B0–B4 ablation, fresh holdout results, state audit, hashes, and exact
+reproduction commands are in [the generalization report](docs/generalization_evaluation.md).
 
 For a step-by-step handoff to another Windows computer, see the
 [Chinese recipient run guide](docs/recipient_windows_run_guide.md).
@@ -23,6 +25,7 @@ Quick start on Windows:
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 $env:SHOPPING_LLM_MODE='off'
+$env:SHOPPING_ABLATION='B2'
 .\.venv\Scripts\python.exe -m unittest discover -v
 .\.venv\Scripts\python.exe -m evaluator.local_evaluator --output results.json
 ```
